@@ -3,7 +3,7 @@ import type { Permission } from "@/lib/auth/permissions";
 export interface NavItem {
   label: string;
   href: string;
-  icon: "dashboard" | "analytics" | "tasks" | "demoRequests" | "clients" | "products" | "sales" | "licenses" | "invoices" | "payments" | "settings";
+  icon: "dashboard" | "analytics" | "tasks" | "demoRequests" | "clients" | "products" | "sales" | "licenses" | "invoices" | "purchaseInvoices" | "vendors" | "payments" | "settings";
   ready: boolean;
   /** Hidden from people who do not hold this permission (the page and its API check it again). */
   permission?: Permission;
@@ -39,6 +39,8 @@ export const NAV_GROUPS: NavGroup[] = [
     title: "Billing", dot: "#26C6F9",
     items: [
       { label: "Invoices", href: "/invoices", icon: "invoices", ready: true },
+      { label: "Purchase Invoices", href: "/purchase-invoices", icon: "purchaseInvoices", ready: true },
+      { label: "Vendors", href: "/vendors", icon: "vendors", ready: true },
       { label: "Payments", href: "/payments", icon: "payments", ready: true },
     ],
   },

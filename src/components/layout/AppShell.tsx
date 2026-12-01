@@ -59,6 +59,8 @@ const ICONS: Record<NavItem["icon"], React.ReactNode> = {
   sales: <SalesIcon />,
   licenses: <LicensesIcon />,
   invoices: <InvoicesIcon />,
+  purchaseInvoices: <InvoicesIcon />,
+  vendors: <ClientsIcon />,
   payments: <PaymentsIcon />,
   settings: <SettingsIcon />,
 };

@@ -18,6 +18,10 @@ const schema = z.object({
   DB_POOL_MAX: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().min(1).max(20).default(5)),
   // Auto-raised tasks stay off until this date (YYYY-MM-DD) is set; only records dated on or after it get a task (older ones go through `npm run tasks:backfill`).
   TASKS_AUTO_FROM: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "TASKS_AUTO_FROM must be YYYY-MM-DD").optional()),
+  // Supabase Storage for purchase invoice PDFs/images (private bucket, signed URLs). Optional until configured.
+  SUPABASE_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url("SUPABASE_URL must be a valid URL").optional()),
+  SUPABASE_SERVICE_ROLE_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(20, "SUPABASE_SERVICE_ROLE_KEY looks too short").optional()),
+  SUPABASE_PURCHASE_INVOICES_BUCKET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).default("purchase-invoices")),
 });
 
 let cached: z.infer<typeof schema> | undefined;

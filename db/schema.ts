@@ -65,6 +65,8 @@ export const TABLE_REGISTRY: TableDefinition[] = [
   t("sales", "sale_milestones", "Billing plan (instalments) of a sale"),
   t("billing", "payments", "Payments received"),
   t("billing", "payment_allocations", "Which payment paid which invoice"),
+  t("billing", "vendors", "Saved suppliers/vendors with GSTIN and default GST settings"),
+  t("billing", "purchase_invoices", "Inbound vendor purchase invoices for GST / ITC tracking"),
 ];
 
 /** Run after all tables, in this order (db/logic/). Each file must be safe to run repeatedly. */
