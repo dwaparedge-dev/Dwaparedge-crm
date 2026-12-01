@@ -66,3 +66,9 @@ export const sessionListSchema = reportQuerySchema.extend({
   /** "identified" = only visits linked to a demo request. */
   only: z.enum(["identified", "converted"]).optional(),
 });
+
+export const visitorListSchema = reportQuerySchema.extend({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(10),
+  only: z.enum(["returning", "identified", "converted"]).optional(),
+});

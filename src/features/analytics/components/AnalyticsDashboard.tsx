@@ -37,9 +37,10 @@ import { countryName, duration, pct, placeLabel, SECTION_LABEL } from "../format
 import { delta, funnelSteps, reportCsv } from "../insights";
 import { BarList, downloadCsv } from "./BarList";
 import { LocationsView } from "./LocationsView";
+import { VisitorsView } from "./VisitorsView";
 
 const RANGES = [{ value: "today", label: "Today" }, { value: "7d", label: "7 days" }, { value: "30d", label: "30 days" }, { value: "90d", label: "90 days" }];
-const VIEWS = [{ value: "overview", label: "Overview" }, { value: "sources", label: "Traffic sources" }, { value: "pages", label: "Pages" }, { value: "locations", label: "Locations" }, { value: "audience", label: "Devices" }, { value: "visits", label: "Visits" }];
+const VIEWS = [{ value: "overview", label: "Overview" }, { value: "sources", label: "Traffic sources" }, { value: "pages", label: "Pages" }, { value: "locations", label: "Locations" }, { value: "audience", label: "Devices" }, { value: "visitors", label: "Visitors" }, { value: "visits", label: "Visits" }];
 const DEVICES = ["desktop", "mobile", "tablet"];
 const rows = (list: { label: string; sessions: number }[]) => list.map((r) => ({ label: r.label, value: r.sessions }));
 const pick = (v: string | null, allowed: string[], fallback: string) => (v && allowed.includes(v) ? v : fallback);
@@ -234,6 +235,7 @@ export function AnalyticsDashboard() {
                   <Grid size={{ xs: 12, md: 4 }}><BarList id="os" title="Operating systems" rows={rows(data.os)} /></Grid>
                 </Grid>
               )}
+              {view === "visitors" && <VisitorsView qs={qs} />}
               {view === "visits" && <Visits qs={qs} />}
             </>
           )}

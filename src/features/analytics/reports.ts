@@ -227,6 +227,143 @@ export async function listSessions(range: ReportRange, opts: { page: number; pag
   };
 }
 
+export interface VisitorRow {
+  id: string;
+  first_seen_at: string;
+  last_seen_at: string;
+  session_count: number;
+  pageview_count: number;
+  total_active_s: number;
+  first_referrer_host: string | null;
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  device_type: string;
+  browser: string | null;
+  os: string | null;
+  demo_requested: boolean;
+  lead_id: string | null;
+  lead_company: string | null;
+}
+
+export interface VisitorsReport {
+  items: VisitorRow[];
+  total: number;
+  dailyBreakdown: { date: string; newVisitors: number; returningVisitors: number }[];
+  frequencyBuckets: { label: string; visitors: number }[];
+}
+
+export async function listVisitors(
+  range: ReportRange,
+  opts: { page: number; pageSize: number; only?: "returning" | "identified" | "converted"; filters?: ReportFilters },
+): Promise<VisitorsReport> {
+  const p = params(range, opts.filters ?? {});
+  const sessionWhere = `${bounds("s.started_at")} ${FILTER("s.")}`;
+  const onlyClause =
+    opts.only === "returning"
+      ? "AND v.session_count >= 2"
+      : opts.only === "identified"
+        ? "AND lead.id IS NOT NULL"
+        : opts.only === "converted"
+          ? "AND agg.demo_requested"
+          : "";
+
+  const baseCte = `
+    WITH matched AS (
+      SELECT s.visitor_id,
+             max(s.started_at) AS period_last_seen,
+             sum(s.active_s)::int AS period_active_s,
+             bool_or(s.demo_requested) AS demo_requested
+      FROM analytics_sessions s
+      WHERE ${sessionWhere}
+      GROUP BY s.visitor_id
+    )
+  `;
+
+  const [rows, totalRows, dailyRows, freqRow] = await Promise.all([
+    db.query<VisitorRow>(
+      `${baseCte}
+       SELECT v.id,
+              to_char(v.first_seen_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS first_seen_at,
+              to_char(v.last_seen_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS last_seen_at,
+              v.session_count, v.pageview_count,
+              agg.period_active_s AS total_active_s,
+              v.first_referrer_host,
+              latest.country, latest.region, latest.city, latest.device_type, latest.browser, latest.os,
+              agg.demo_requested,
+              lead.id AS lead_id, lead.company AS lead_company
+       FROM matched agg
+       JOIN analytics_visitors v ON v.id = agg.visitor_id
+       LEFT JOIN LATERAL (
+         SELECT s2.country, s2.region, s2.city, s2.device_type, s2.browser, s2.os
+         FROM analytics_sessions s2
+         WHERE s2.visitor_id = v.id
+         ORDER BY s2.started_at DESC
+         LIMIT 1
+       ) latest ON true
+       LEFT JOIN LATERAL (
+         SELECT d.id, d.company FROM demo_requests d WHERE d.visitor_id = v.id ORDER BY d.created_at LIMIT 1
+       ) lead ON true
+       WHERE TRUE ${onlyClause}
+       ORDER BY v.last_seen_at DESC, v.id
+       LIMIT $7 OFFSET $8`,
+      [...p, opts.pageSize, (opts.page - 1) * opts.pageSize],
+    ),
+    db.query<{ n: number }>(
+      `${baseCte}
+       SELECT count(*)::int AS n
+       FROM matched agg
+       JOIN analytics_visitors v ON v.id = agg.visitor_id
+       LEFT JOIN LATERAL (
+         SELECT d.id FROM demo_requests d WHERE d.visitor_id = v.id ORDER BY d.created_at LIMIT 1
+       ) lead ON true
+       WHERE TRUE ${onlyClause}`,
+      p,
+    ),
+    db.query<{ day: string; new_v: number; ret_v: number }>(
+      `SELECT to_char((s.started_at AT TIME ZONE '${REPORT_TZ}')::date, 'YYYY-MM-DD') AS day,
+              count(DISTINCT s.visitor_id) FILTER (WHERE ${bounds("v.first_seen_at")} AND (v.first_seen_at AT TIME ZONE '${REPORT_TZ}')::date = (s.started_at AT TIME ZONE '${REPORT_TZ}')::date)::int AS new_v,
+              count(DISTINCT s.visitor_id) FILTER (WHERE (v.first_seen_at AT TIME ZONE '${REPORT_TZ}')::date < (s.started_at AT TIME ZONE '${REPORT_TZ}')::date)::int AS ret_v
+       FROM analytics_sessions s
+       JOIN analytics_visitors v ON v.id = s.visitor_id
+       WHERE ${sessionWhere}
+       GROUP BY 1
+       ORDER BY 1`,
+      p,
+    ),
+    db.queryOne<{ b1: number; b2: number; b3: number; b4: number }>(
+      `${baseCte}
+       SELECT count(*) FILTER (WHERE v.session_count = 1)::int AS b1,
+              count(*) FILTER (WHERE v.session_count = 2)::int AS b2,
+              count(*) FILTER (WHERE v.session_count BETWEEN 3 AND 5)::int AS b3,
+              count(*) FILTER (WHERE v.session_count >= 6)::int AS b4
+       FROM matched agg
+       JOIN analytics_visitors v ON v.id = agg.visitor_id`,
+      p,
+    ),
+  ]);
+
+  const dailyMap = new Map(dailyRows.map((r) => [r.day, r]));
+  const dailyBreakdown = eachDay(range.from, range.to).map((date) => {
+    const hit = dailyMap.get(date);
+    return { date, newVisitors: hit?.new_v ?? 0, returningVisitors: hit?.ret_v ?? 0 };
+  });
+
+  const frequencyBuckets = [
+    { label: "1 visit", visitors: freqRow?.b1 ?? 0 },
+    { label: "2 visits", visitors: freqRow?.b2 ?? 0 },
+    { label: "3–5 visits", visitors: freqRow?.b3 ?? 0 },
+    { label: "6+ visits", visitors: freqRow?.b4 ?? 0 },
+  ].filter((b) => b.visitors > 0);
+
+  return {
+    items: rows,
+    total: totalRows[0]?.n ?? 0,
+    dailyBreakdown,
+    frequencyBuckets,
+  };
+}
+
 export interface Journey {
   linked: boolean;
   visitor: { first_seen_at: string; last_seen_at: string; session_count: number; pageview_count: number; first_referrer_host: string | null } | null;
