@@ -20,6 +20,7 @@ import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import CloseIcon from "@mui/icons-material/Close";
+import RepeatIcon from "@mui/icons-material/Repeat";
 import ReplayIcon from "@mui/icons-material/Replay";
 import { InfoBox, SectionLabel } from "@/components/common/InfoBox";
 import { useNotify } from "@/components/common/Notify";
@@ -30,6 +31,7 @@ import { ApiError, api } from "@/lib/api-client";
 import { dueText, followUpsText, formatWhen, shortDate, sourceLink } from "../display";
 import { canEditRow } from "../policy";
 import type { TaskRow } from "../queries";
+import { formatRecurrenceSummary } from "../recurrence";
 import type { TaskEventRow } from "../service";
 import { announceTasksChanged } from "../useDeskCounts";
 import { CategoryChip, PriorityChip, STATUS_LABEL } from "./common";
@@ -122,9 +124,35 @@ function ReopenButton({ task, onReopened }: { task: TaskDetail; onReopened: () =
 
 function Details({ task: t, today, onNoteAdded, onReopened }: { task: TaskDetail; today: string; onNoteAdded: () => void; onReopened: () => void }) {
   const user = useCurrentUser();
+  const notify = useNotify();
+  const [stopping, setStopping] = useState(false);
   const canEdit = canEditRow(user, t);
   const closed = t.status === "done" || t.status === "cancelled";
   const source = sourceLink(t.source_type, t.source_id);
+  const recurrenceLabel =
+    t.recurrence_id && t.recurrence_frequency
+      ? formatRecurrenceSummary({
+          frequency: t.recurrence_frequency,
+          intervalCount: t.recurrence_interval ?? 1,
+          weekdays: t.recurrence_weekdays,
+          monthDay: t.recurrence_month_day,
+        })
+      : null;
+
+  async function stopRepeating() {
+    if (!t.recurrence_id) return;
+    setStopping(true);
+    try {
+      await api(`/api/task-recurrences/${t.recurrence_id}`, { method: "DELETE" });
+      notify.success("Recurring schedule stopped");
+      announceTasksChanged();
+      onReopened();
+    } catch (e) {
+      notify.error(e instanceof Error ? e.message : "Could not stop recurring schedule");
+    } finally {
+      setStopping(false);
+    }
+  }
 
   return (
     <>
@@ -133,9 +161,17 @@ function Details({ task: t, today, onNoteAdded, onReopened }: { task: TaskDetail
         <PriorityChip name={t.priority_name} colour={t.priority_colour} />
         <CategoryChip name={t.category_name} colour={t.category_colour} />
         {t.origin === "auto" && <Chip size="small" variant="outlined" label="auto" />}
+        {recurrenceLabel && <Chip size="small" variant="outlined" icon={<RepeatIcon />} label={recurrenceLabel} />}
       </Box>
 
       {canEdit && closed && <ReopenButton task={t} onReopened={onReopened} />}
+      {canEdit && t.recurrence_id && t.recurrence_is_active && (
+        <Box sx={{ mb: 2 }}>
+          <Button size="small" variant="outlined" color="warning" disabled={stopping} onClick={() => void stopRepeating()}>
+            {stopping ? "Stopping…" : "Stop repeating"}
+          </Button>
+        </Box>
+      )}
 
       {t.description && <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", mb: 2 }}>{t.description}</Typography>}
 

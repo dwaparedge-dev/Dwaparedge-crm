@@ -3,9 +3,13 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import Chip from "@mui/material/Chip";
 import Grid from "@mui/material/Grid";
 import MenuItem from "@mui/material/MenuItem";
+import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { todayIST } from "@/lib/dates";
 import { ClientPicker } from "@/components/common/ClientPicker";
 import { FormShell } from "@/components/common/FormShell";
 import { LoadingDialog } from "@/components/common/LoadingDialog";
@@ -22,16 +26,49 @@ import { QuickAddConfigDialog, type QuickKind } from "./QuickAddConfigDialog";
 // through the same plainText rule as the server's.
 const DESCRIPTION_MAX = 5000;
 
-const formSchema = z.object({
-  title: plainText("Title", 200),
-  description: z.string().max(DESCRIPTION_MAX, `Description can be at most ${DESCRIPTION_MAX} characters`),
-  categoryId: z.string().min(1, "Choose a category"),
-  priorityId: z.string().min(1, "Choose a priority"),
-  /** `YYYY-MM-DD`, or blank for no date. */
-  dueDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Use a valid date"),
-  clientId: z.string(),
-  ownerId: z.string(),
-});
+const WEEKDAYS = [
+  { value: 1, label: "Mon" },
+  { value: 2, label: "Tue" },
+  { value: 3, label: "Wed" },
+  { value: 4, label: "Thu" },
+  { value: 5, label: "Fri" },
+  { value: 6, label: "Sat" },
+  { value: 0, label: "Sun" },
+] as const;
+
+const formSchema = z
+  .object({
+    title: plainText("Title", 200),
+    description: z.string().max(DESCRIPTION_MAX, `Description can be at most ${DESCRIPTION_MAX} characters`),
+    categoryId: z.string().min(1, "Choose a category"),
+    priorityId: z.string().min(1, "Choose a priority"),
+    /** `YYYY-MM-DD`, or blank for no date. */
+    dueDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Use a valid date"),
+    clientId: z.string(),
+    ownerId: z.string(),
+    repeat: z.enum(["none", "daily", "weekly", "monthly", "yearly"]),
+    intervalCount: z.number().int().min(1).max(365),
+    weekdays: z.array(z.number().int().min(0).max(6)),
+    monthDay: z.string().regex(/^(\d{1,2})?$/, "Enter day 1–31"),
+    spawnMode: z.enum(["on_schedule", "after_completion"]),
+    endDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Use a valid date"),
+  })
+  .superRefine((v, ctx) => {
+    if (v.repeat === "none") return;
+    if (!v.dueDate) {
+      ctx.addIssue({ code: "custom", path: ["dueDate"], message: "Choose a start due date for a recurring task" });
+    }
+    if (v.repeat === "weekly" && v.weekdays.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["weekdays"], message: "Choose at least one day" });
+    }
+    if (v.repeat === "monthly" && v.monthDay) {
+      const d = Number(v.monthDay);
+      if (d < 1 || d > 31) ctx.addIssue({ code: "custom", path: ["monthDay"], message: "Day must be 1–31" });
+    }
+    if (v.endDate && v.dueDate && v.endDate < v.dueDate) {
+      ctx.addIssue({ code: "custom", path: ["endDate"], message: "End date must be on or after due date" });
+    }
+  });
 type FormInput = z.input<typeof formSchema>;
 type FormOutput = z.output<typeof formSchema>;
 const FIELDS = Object.keys(formSchema.shape);
@@ -92,18 +129,21 @@ function TaskForm({ task, initial, onClose, onSaved, categories: loadedCategorie
   const categories = [...loadedCategories, ...addedCategories];
   const priorities = [...loadedPriorities, ...addedPriorities];
   const defaultPriority = priorities.find((p) => p.key === "normal") ?? priorities[Math.floor(priorities.length / 2)];
-  const { register, handleSubmit, control, setError, setValue, formState: { errors, isSubmitting } } = useForm<FormInput, unknown, FormOutput>({
+  const { register, handleSubmit, control, setError, setValue, watch, formState: { errors, isSubmitting } } = useForm<FormInput, unknown, FormOutput>({
     resolver: zodResolver(formSchema),
     defaultValues: task
       ? {
           title: task.title, description: task.description ?? "", categoryId: task.category_id, priorityId: task.priority_id,
           dueDate: task.due_date ?? "", clientId: task.client_id ?? "", ownerId: task.owner_id ?? "",
+          repeat: "none", intervalCount: 1, weekdays: [1], monthDay: "", spawnMode: "on_schedule", endDate: "",
         }
       : {
           title: initial?.title ?? "", description: initial?.description ?? "", categoryId: "", priorityId: defaultPriority?.id ?? "",
           dueDate: "", clientId: initial?.clientId ?? "", ownerId: userId,
+          repeat: "none", intervalCount: 1, weekdays: [new Date(`${todayIST()}T00:00:00Z`).getUTCDay()], monthDay: "", spawnMode: "on_schedule", endDate: "",
         },
   });
+  const repeat = watch("repeat");
 
   // A task can still point at a category or priority that has since been hidden: keep it selectable so the box is not blank.
   const withCurrent = (options: Option[], id: string | undefined, name: string | undefined) =>
@@ -114,7 +154,28 @@ function TaskForm({ task, initial, onClose, onSaved, categories: loadedCategorie
   async function submit(v: FormOutput) {
     setFormError(null);
     // Without tasks.assign the owner is not sent at all: a new task is the user's own, an edit leaves the owner as it is.
-    const body = { ...v, ...(staff ? {} : { ownerId: undefined }) };
+    const recurrence =
+      !task?.recurrence_id && v.repeat !== "none"
+        ? {
+            frequency: v.repeat,
+            intervalCount: v.intervalCount,
+            weekdays: v.repeat === "weekly" ? v.weekdays : null,
+            monthDay: v.repeat === "monthly" && v.monthDay ? Number(v.monthDay) : null,
+            spawnMode: v.spawnMode,
+            startDate: v.dueDate,
+            endDate: v.endDate || null,
+          }
+        : undefined;
+    const body = {
+      title: v.title,
+      description: v.description,
+      categoryId: v.categoryId,
+      priorityId: v.priorityId,
+      dueDate: v.dueDate,
+      clientId: v.clientId,
+      ...(staff ? { ownerId: v.ownerId } : {}),
+      ...(recurrence ? { recurrence } : {}),
+    };
     try {
       if (task) await api(`/api/tasks/${task.id}`, { method: "PATCH", body });
       else await api("/api/tasks", { method: "POST", body });
@@ -182,6 +243,81 @@ function TaskForm({ task, initial, onClose, onSaved, categories: loadedCategorie
             <ClientPicker value={field.value} required={false} error={fieldState.error?.message} onChange={(id) => field.onChange(id)} />
           )} />
         </Grid>
+        {!task?.recurrence_id && (
+          <>
+            <Grid size={{ xs: 12, sm: repeat === "none" ? 12 : 6 }}>
+              <Controller name="repeat" control={control} render={({ field }) => (
+                <TextField select label="Repeat" fullWidth {...field} onChange={(e) => {
+                  const val = e.target.value;
+                  field.onChange(val);
+                  if (val !== "none" && !watch("dueDate")) setValue("dueDate", todayIST(), { shouldValidate: true });
+                }}>
+                  <MenuItem value="none">Does not repeat</MenuItem>
+                  <MenuItem value="daily">Daily</MenuItem>
+                  <MenuItem value="weekly">Weekly</MenuItem>
+                  <MenuItem value="monthly">Monthly</MenuItem>
+                  <MenuItem value="yearly">Yearly</MenuItem>
+                </TextField>
+              )} />
+            </Grid>
+            {repeat !== "none" && (
+              <>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField
+                    label={`Every (${repeat === "daily" ? "days" : repeat === "weekly" ? "weeks" : repeat === "monthly" ? "months" : "years"})`}
+                    type="number" fullWidth slotProps={{ htmlInput: { min: 1, max: 365 } }}
+                    {...register("intervalCount", { valueAsNumber: true })} {...f("intervalCount")}
+                  />
+                </Grid>
+                {repeat === "weekly" && (
+                  <Grid size={12}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.75 }}>Repeat on</Typography>
+                    <Controller name="weekdays" control={control} render={({ field }) => (
+                      <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+                        {WEEKDAYS.map((w) => {
+                          const selected = field.value.includes(w.value);
+                          return (
+                            <Chip
+                              key={w.value} label={w.label} size="small" clickable
+                              color={selected ? "primary" : "default"}
+                              variant={selected ? "filled" : "outlined"}
+                              onClick={() => {
+                                const next = selected ? field.value.filter((d) => d !== w.value) : [...field.value, w.value];
+                                field.onChange(next);
+                              }}
+                            />
+                          );
+                        })}
+                      </Stack>
+                    )} />
+                    {errors.weekdays && <Typography variant="caption" color="error" sx={{ display: "block", mt: 0.5 }}>{errors.weekdays.message}</Typography>}
+                  </Grid>
+                )}
+                {repeat === "monthly" && (
+                  <Grid size={{ xs: 12, sm: 6 }}>
+                    <TextField
+                      label="Day of month" placeholder="Same as due date" fullWidth
+                      slotProps={{ htmlInput: { inputMode: "numeric", maxLength: 2 } }}
+                      {...register("monthDay")} {...f("monthDay")}
+                      helperText={errors.monthDay?.message ?? "1–31 (clamped to month end)"}
+                    />
+                  </Grid>
+                )}
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <Controller name="spawnMode" control={control} render={({ field }) => (
+                    <TextField select label="Create next task" fullWidth {...field}>
+                      <MenuItem value="on_schedule">On schedule</MenuItem>
+                      <MenuItem value="after_completion">After completion</MenuItem>
+                    </TextField>
+                  )} />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField label="End date (optional)" type="date" fullWidth slotProps={{ inputLabel: { shrink: true } }} {...register("endDate")} {...f("endDate")} />
+                </Grid>
+              </>
+            )}
+          </>
+        )}
       </Grid>
       {adding && (
         <QuickAddConfigDialog

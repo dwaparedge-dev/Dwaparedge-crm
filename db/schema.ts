@@ -53,6 +53,7 @@ export const TABLE_REGISTRY: TableDefinition[] = [
   t("analytics", "analytics_events", "Page views, time on page and named actions within a visit"),
   t("tasks", "task_categories", "Task categories (Collections, Sales & leads, ...), editable from Settings"),
   t("tasks", "task_priorities", "Task priorities (Critical, High, ...), editable from Settings"),
+  t("tasks", "task_recurrences", "Templates and schedules for recurring tasks"),
   t("tasks", "tasks", "Task Desk: things to do and chase, raised by hand or automatically"),
   t("catalog", "products", "Product and service catalog"),
   t("sales", "sales", "Sale orders"),

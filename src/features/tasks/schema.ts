@@ -12,6 +12,9 @@ export const ACTIVE_STATUSES = ["open", "in_progress", "waiting"] as const satis
 export const SOURCE_TYPES = ["demo_request", "invoice", "license", "sale_milestone"] as const;
 export type SourceType = (typeof SOURCE_TYPES)[number];
 
+export const RECURRENCE_FREQUENCIES = ["daily", "weekly", "monthly", "yearly"] as const;
+export const RECURRENCE_SPAWN_MODES = ["on_schedule", "after_completion"] as const;
+
 // ---- Building blocks ----
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -62,12 +65,59 @@ const taskFields = {
 };
 
 /** Fields not listed here (status, origin, source, creator) cannot be set by the caller: they are ignored. */
-export const createTaskSchema = z.object(taskFields);
+export const recurrenceRuleSchema = z
+  .object({
+    frequency: z.enum(RECURRENCE_FREQUENCIES),
+    intervalCount: z.number().int().min(1).max(365).default(1),
+    weekdays: z.array(z.number().int().min(0).max(6)).max(7).nullable().optional(),
+    monthDay: z.preprocess(blankToNull, z.number().int().min(1).max(31).nullable()).optional(),
+    spawnMode: z.enum(RECURRENCE_SPAWN_MODES).default("on_schedule"),
+    startDate: taskDate,
+    endDate: z.preprocess(blankToNull, taskDate.nullable()).optional(),
+    maxOccurrences: z.preprocess(blankToNull, z.number().int().min(1).max(1000).nullable()).optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.frequency === "weekly" && (!v.weekdays || v.weekdays.length === 0)) {
+      ctx.addIssue({ code: "custom", path: ["weekdays"], message: "Choose at least one day of the week" });
+    }
+    if (v.endDate && v.endDate < v.startDate) {
+      ctx.addIssue({ code: "custom", path: ["endDate"], message: "End date must be on or after start date" });
+    }
+  });
+export type RecurrenceRuleInput = z.infer<typeof recurrenceRuleSchema>;
+
+export const createTaskSchema = z.object({
+  ...taskFields,
+  recurrence: recurrenceRuleSchema.optional(),
+});
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
+
+export const updateRecurrenceSchema = z
+  .object({
+    title: plainText("Title", 200),
+    description: z.preprocess(stripNul, optionalText(5000)),
+    categoryId: uuid,
+    priorityId: uuid,
+    ownerId: optionalId,
+    clientId: optionalId,
+    intervalCount: z.number().int().min(1).max(365),
+    weekdays: z.array(z.number().int().min(0).max(6)).max(7).nullable(),
+    monthDay: z.preprocess(blankToNull, z.number().int().min(1).max(31).nullable()),
+    spawnMode: z.enum(RECURRENCE_SPAWN_MODES),
+    endDate: z.preprocess(blankToNull, taskDate.nullable()),
+    maxOccurrences: z.preprocess(blankToNull, z.number().int().min(1).max(1000).nullable()),
+    isActive: z.boolean(),
+  })
+  .partial()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: "Nothing to update" });
+export type UpdateRecurrenceInput = z.infer<typeof updateRecurrenceSchema>;
 
 /** Only the fields that are sent change; a blank owner, client, date, time or description clears it. */
 export const updateTaskSchema = z
-  .object(taskFields)
+  .object({
+    ...taskFields,
+    recurrence: recurrenceRuleSchema.optional(),
+  })
   .partial()
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: "Nothing to update" });
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;

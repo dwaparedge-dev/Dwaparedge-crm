@@ -1,4 +1,5 @@
 // The one shape a task is read in, shared by the task service and the Desk. No `server-only`: the UI imports the type.
+import type { RecurrenceFrequency } from "./recurrence";
 import type { TaskStatus } from "./schema";
 
 /** A task as the screens see it. Dates are `YYYY-MM-DD`; every time is an ISO 8601 string in UTC ending in Z. */
@@ -35,6 +36,13 @@ export interface TaskRow {
   completed_at: string | null;
   /** Null with completed_at set = closed by the system. */
   completed_by: string | null;
+  recurrence_id: string | null;
+  recurrence_date: string | null;
+  recurrence_frequency: RecurrenceFrequency | null;
+  recurrence_interval: number | null;
+  recurrence_weekdays: number[] | null;
+  recurrence_month_day: number | null;
+  recurrence_is_active: boolean | null;
   created_at: string;
   updated_at: string;
 }
@@ -65,10 +73,15 @@ export const TASK_SELECT = `
          ${isoTime("t.last_followed_up_at")} AS last_followed_up_at,
          t.waiting_on,
          ${isoTime("t.completed_at")} AS completed_at, t.completed_by,
+         t.recurrence_id, to_char(t.recurrence_date, 'YYYY-MM-DD') AS recurrence_date,
+         r.frequency AS recurrence_frequency, r.interval_count AS recurrence_interval,
+         r.weekdays AS recurrence_weekdays, r.month_day AS recurrence_month_day,
+         r.is_active AS recurrence_is_active,
          ${isoTime("t.created_at")} AS created_at, ${isoTime("t.updated_at")} AS updated_at
   FROM tasks t
   JOIN task_categories c ON c.id = t.category_id
   JOIN task_priorities p ON p.id = t.priority_id
   LEFT JOIN users o ON o.id = t.owner_id
   LEFT JOIN users cb ON cb.id = t.created_by
-  LEFT JOIN clients cl ON cl.id = t.client_id`;
+  LEFT JOIN clients cl ON cl.id = t.client_id
+  LEFT JOIN task_recurrences r ON r.id = t.recurrence_id`;

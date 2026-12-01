@@ -6,6 +6,7 @@ import type { CurrentUser } from "@/lib/auth/current-user";
 import { likePattern } from "@/lib/validation";
 import { canAssign, canEditTask, canViewAll, canViewTask, effectiveOwner, scopeSql, type TaskAccess } from "./policy";
 import { isoTime, TASK_SELECT, type TaskRow } from "./queries";
+import { attachRecurrenceToTask, createRecurringTask, spawnNextAfterCompletion } from "./recurrence-service";
 import { ACTIVE_STATUSES, type CreateTaskInput, type ListTasksParams, type NoteInput, type TaskStatus, type TaskStatusInput, type UpdateTaskInput } from "./schema";
 
 // Create, read, edit, change status, add notes, list (spec sections 5, 8 and 10). Every function takes the acting user and
@@ -92,6 +93,7 @@ type LockedTask = {
   owner_id: string | null;
   owner_active: boolean;
   created_by: string | null;
+  recurrence_id: string | null;
 };
 
 const accessOf = (t: LockedTask): TaskAccess => ({ ownerId: t.owner_id, ownerActive: t.owner_active, createdBy: t.created_by });
@@ -108,7 +110,7 @@ export async function lockForChange(tx: Queryable, id: string, actor: CurrentUse
   const { rows } = await tx.query<LockedTask>(
     `SELECT t.title, t.description, t.origin, t.source_type, t.source_id, t.category_id, t.priority_id, t.client_id, to_char(t.due_date, 'YYYY-MM-DD') AS due_date,
             ${isoTime("t.follow_up_at")} AS follow_up_at, t.follow_up_every_days, t.status, t.owner_id,
-            COALESCE(o.is_active, false) AS owner_active, t.created_by
+            COALESCE(o.is_active, false) AS owner_active, t.created_by, t.recurrence_id
      FROM tasks t LEFT JOIN users o ON o.id = t.owner_id
      WHERE t.id = $1
      FOR UPDATE OF t`,
@@ -123,6 +125,10 @@ export async function lockForChange(tx: Queryable, id: string, actor: CurrentUse
 // ---- Create and read ----
 
 export async function createTask(input: CreateTaskInput, actor: CurrentUser, now: Date = new Date()): Promise<{ id: string }> {
+  if (input.recurrence) {
+    const res = await createRecurringTask(input, actor);
+    return { id: res.id };
+  }
   // Left out, the owner is the person creating it. Anyone else, or nobody (Unassigned), means giving the task away.
   const ownerId = input.ownerId === undefined ? actor.id : input.ownerId;
   if (ownerId !== actor.id && !canAssign(actor)) throw new AppError("You can only create tasks for yourself", 403, "FORBIDDEN");
@@ -211,10 +217,13 @@ export async function updateTask(id: string, input: UpdateTaskInput, actor: Curr
     }
     // Compared with the owner the screens show: a deactivated owner reads as none, so a form saved unchanged is not a reassignment.
     const ownerChanged = input.ownerId !== undefined && input.ownerId !== effectiveOwner(accessOf(cur));
-    if (!sets.length && !ownerChanged) return;
+    if (!sets.length && !ownerChanged && !input.recurrence) return;
 
     // Both rights are checked before anything is written.
-    if (sets.length) assertCanEdit(actor, cur);
+    if (sets.length || input.recurrence) assertCanEdit(actor, cur);
+    if (input.recurrence && cur.recurrence_id) {
+      throw new AppError("This task is already part of a recurring series", 409, "INVALID_TRANSITION");
+    }
     if (ownerChanged && !canAssign(actor)) throw new AppError("You do not have permission to give tasks to other people", 403, "FORBIDDEN");
     const ownerName = ownerChanged && input.ownerId ? await activeUserName(tx, input.ownerId) : null;
     if (changes.categoryId) await activeCategory(tx, input.categoryId!);
@@ -228,12 +237,31 @@ export async function updateTask(id: string, input: UpdateTaskInput, actor: Curr
       values.push(input.ownerId);
       sets.push(`owner_id = $${values.length}`);
     }
-    values.push(id);
-    await tx.query(`UPDATE tasks SET ${sets.join(", ")}, updated_at = now() WHERE id = $${values.length}`, values);
+    if (sets.length) {
+      values.push(id);
+      await tx.query(`UPDATE tasks SET ${sets.join(", ")}, updated_at = now() WHERE id = $${values.length}`, values);
+    }
 
     const title = input.title ?? cur.title;
     // Unlinking a client still shows in that client's history.
     const clientId = input.clientId ?? cur.client_id;
+    if (input.recurrence) {
+      await attachRecurrenceToTask(
+        tx,
+        id,
+        {
+          title,
+          description: input.description !== undefined ? input.description : cur.description,
+          categoryId: input.categoryId ?? cur.category_id,
+          priorityId: input.priorityId ?? cur.priority_id,
+          ownerId: ownerChanged ? (input.ownerId ?? null) : cur.owner_id,
+          clientId: input.clientId !== undefined ? input.clientId : cur.client_id,
+          followUpEveryDays: input.followUpEveryDays !== undefined ? input.followUpEveryDays : cur.follow_up_every_days,
+        },
+        input.recurrence,
+        actor,
+      );
+    }
     if (ownerChanged) {
       await logActivity(
         {
@@ -298,6 +326,9 @@ export async function setTaskStatus(id: string, input: TaskStatusInput, actor: C
       },
       tx,
     );
+    if (input.status === "done" && cur.recurrence_id) {
+      await spawnNextAfterCompletion(tx, cur.recurrence_id, now);
+    }
   });
 }
 

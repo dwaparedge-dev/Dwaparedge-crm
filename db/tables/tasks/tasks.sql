@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   waiting_on           TEXT,       -- who or what we are waiting for
   completed_at         TIMESTAMPTZ,
   completed_by         UUID        REFERENCES users(id) ON DELETE SET NULL,  -- null with completed_at set = closed by the system
+  recurrence_id        UUID        REFERENCES task_recurrences(id) ON DELETE SET NULL,
+  recurrence_date      DATE,
   created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT tasks_waiting_needs_follow_up CHECK (status <> 'waiting' OR follow_up_at IS NOT NULL),
@@ -40,3 +42,5 @@ CREATE INDEX IF NOT EXISTS tasks_client_idx ON tasks (client_id);
 CREATE INDEX IF NOT EXISTS tasks_source_idx ON tasks (source_type, source_id);
 -- The sync's idempotency: running it twice, or from two tabs at once, can never create a second task for the same condition.
 CREATE UNIQUE INDEX IF NOT EXISTS tasks_dedupe_key ON tasks (dedupe_key) WHERE dedupe_key IS NOT NULL;
+-- One task per recurrence occurrence.
+CREATE UNIQUE INDEX IF NOT EXISTS tasks_recurrence_date_uidx ON tasks (recurrence_id, recurrence_date) WHERE recurrence_id IS NOT NULL;

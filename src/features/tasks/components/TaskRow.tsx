@@ -15,11 +15,13 @@ import HistoryIcon from "@mui/icons-material/HistoryOutlined";
 import HourglassIcon from "@mui/icons-material/HourglassEmptyOutlined";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import PersonAddIcon from "@mui/icons-material/PersonAddAlt1Outlined";
+import RepeatIcon from "@mui/icons-material/Repeat";
 import type { CurrentUserValue } from "@/components/layout/CurrentUserContext";
 import { daysUntil } from "@/lib/dates";
 import { dueText, followUpsText, formatWhen } from "../display";
 import { canAssign, canEditRow } from "../policy";
 import type { TaskRow as TaskData } from "../queries";
+import { formatRecurrenceSummary } from "../recurrence";
 import { isFollowUpDue, isStuck, type Section } from "../sections";
 import { CategoryChip, MetaItem, OwnerAvatar, PriorityChip, STATUS_LABEL } from "./common";
 import type { TimeMode } from "./TaskTimeDialog";
@@ -80,6 +82,19 @@ export function TaskRow({ task: t, section, today, now, user, showCategory, busy
           {showCategory && <CategoryChip name={t.category_name} colour={t.category_colour} />}
           {!showCategory && section === "parked" && <Chip size="small" variant="outlined" label="Parked" />}
           {t.origin === "auto" && <Chip size="small" variant="outlined" label="auto" />}
+          {t.recurrence_id && t.recurrence_frequency && (
+            <Chip
+              size="small"
+              variant="outlined"
+              icon={<RepeatIcon />}
+              label={formatRecurrenceSummary({
+                frequency: t.recurrence_frequency,
+                intervalCount: t.recurrence_interval ?? 1,
+                weekdays: t.recurrence_weekdays,
+                monthDay: t.recurrence_month_day,
+              })}
+            />
+          )}
           {followUpDue && <Chip size="small" color="info" variant="outlined" label="Follow-up due" />}
           {isStuck(t.follow_up_count) && <Chip size="small" color="warning" label="Stuck" />}
         </Box>
