@@ -1,9 +1,11 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { AppError } from "@/lib/auth/errors";
 
 export function errorResponse(error: unknown) {
+  unstable_rethrow(error);
   if (error instanceof AppError) {
     const extra = "duplicates" in error ? { duplicates: (error as { duplicates: unknown }).duplicates } : {};
     return NextResponse.json({ error: { code: error.code, message: error.message, ...extra } }, { status: error.status });
