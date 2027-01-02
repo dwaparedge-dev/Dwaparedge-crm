@@ -3,7 +3,7 @@
  
 
 import React from 'react';
-import { Chip, ChipProps, Tooltip, alpha, useTheme } from '@mui/material';
+import { Chip, ChipProps, Tooltip, alpha } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
@@ -165,7 +165,6 @@ export const MasterStatusBadge: React.FC<MasterStatusBadgeProps> = ({
     tooltipText,
     variant = 'hero'
 }) => {
-    const theme = useTheme();
     const normalizedKey = (status?.toString().toLowerCase().replace(/[\s-]/g, '_') as MasterStatusType);
     const cfg = DEFAULT_CONFIGS[normalizedKey] || {
         label: customLabel || String(status),
@@ -179,7 +178,6 @@ export const MasterStatusBadge: React.FC<MasterStatusBadgeProps> = ({
         heroBorder: 'rgba(99, 102, 241, 0.45)'
     };
 
-    const isDark = theme.palette.mode === 'dark';
     const isHero = variant === 'hero';
 
     return (
@@ -193,10 +191,16 @@ export const MasterStatusBadge: React.FC<MasterStatusBadgeProps> = ({
                     letterSpacing: '0.2px',
                     borderRadius: '8px',
                     backdropFilter: isHero ? 'blur(10px)' : 'none',
-                    bgcolor: isHero ? cfg.heroBg : isDark ? alpha(cfg.text, 0.18) : cfg.bg,
-                    color: isHero ? cfg.heroText : isDark ? alpha(cfg.text, 1) : cfg.text,
+                    bgcolor: isHero ? cfg.heroBg : cfg.bg,
+                    color: isHero ? cfg.heroText : cfg.text,
                     border: `1px solid ${isHero ? cfg.heroBorder : cfg.border}`,
                     boxShadow: isHero ? '0 4px 12px rgba(0,0,0,0.15)' : '0 1px 3px rgba(0,0,0,0.05)',
+                    ...(!isHero && {
+                        '[data-dark] &': {
+                            bgcolor: alpha(cfg.text, 0.2),
+                            color: cfg.heroText,
+                        }
+                    }),
                     '& .MuiChip-icon': {
                         color: 'inherit'
                     }

@@ -12,14 +12,13 @@ interface Props<R extends GridValidRowModel> {
   columns: GridColDef<R>[];
   total: number;
   loading?: boolean;
-  page: number; // zero-based
+  page: number;
   pageSize: number;
   onPageChange: (page: number, pageSize: number) => void;
   onRowClick?: (row: R) => void;
   emptyTitle: string;
   emptyHint?: string;
   emptyAction?: React.ReactNode;
-  /** Names the table; also keys the saved column choice. */
   label: string;
 }
 
@@ -51,12 +50,17 @@ export function DataTable<R extends GridValidRowModel>({ rows, columns, total, l
 
   const allColumns = useMemo(() => columns.map((c) => ({ field: c.field, headerName: String(c.headerName ?? c.field) })), [columns]);
   const fields = useMemo(() => columns.map((c) => c.field), [columns]);
-  // Columns added since the choice was saved stay visible and go at the end.
   const order = useMemo(() => (saved ? [...saved.order.filter((f) => fields.includes(f)), ...fields.filter((f) => !saved.order.includes(f))] : fields), [saved, fields]);
   const visible = useMemo(() => (saved ? fields.filter((f) => saved.visible.includes(f) || !saved.order.includes(f)) : fields), [saved, fields]);
   const shown = useMemo(() => order.filter((f) => visible.includes(f)).map((f) => columns.find((c) => c.field === f)!), [order, visible, columns]);
 
-  if (!loading && rows.length === 0) return <Box sx={{ minHeight: 400, display: "grid", placeItems: "center" }}><EmptyState title={emptyTitle} hint={emptyHint} action={emptyAction} /></Box>;
+  if (!loading && rows.length === 0) {
+    return (
+      <Box sx={{ minHeight: 400, display: "grid", placeItems: "center" }}>
+        <EmptyState title={emptyTitle} hint={emptyHint} action={emptyAction} />
+      </Box>
+    );
+  }
   return (
     <>
       <CustomDataGrid<R>
@@ -70,9 +74,21 @@ export function DataTable<R extends GridValidRowModel>({ rows, columns, total, l
         rowHeight={64}
         sx={{
           border: "none",
-          "& .MuiDataGrid-columnSeparator": { color: "#e2e8f0" },
-          "& .MuiDataGrid-columnHeaders, & .MuiDataGrid-footerContainer": { borderColor: "#e2e8f0" },
-          "& .MuiDataGrid-cell": { display: "flex", alignItems: "center", lineHeight: 1.45, borderColor: "#eef1f5" },
+          bgcolor: "var(--mui-palette-background-paper)",
+          color: "var(--mui-palette-text-primary)",
+          "& .MuiDataGrid-columnHeaders": { bgcolor: "var(--fo-table-header-bg)", borderColor: "var(--mui-palette-divider)" },
+          "& .MuiDataGrid-columnHeader": { bgcolor: "var(--fo-table-header-bg)" },
+          "& .MuiDataGrid-columnHeaderTitle": { fontWeight: 600, fontSize: "0.75rem", letterSpacing: "0.02em", color: "var(--mui-palette-text-secondary)" },
+          "& .MuiDataGrid-columnSeparator": { color: "var(--mui-palette-divider)" },
+          "& .MuiDataGrid-footerContainer": { borderColor: "var(--mui-palette-divider)" },
+          "& .MuiDataGrid-cell": {
+            display: "flex",
+            alignItems: "center",
+            lineHeight: 1.45,
+            borderColor: "var(--mui-palette-divider)",
+            fontSize: "0.84rem",
+          },
+          "& .MuiDataGrid-row:hover": { bgcolor: "var(--mui-palette-action-hover)" },
         }}
         onRowClick={onRowClick ? (p: GridRowParams<R>) => onRowClick(p.row) : undefined}
         onColumnCustomize={() => setCustomizing(true)}

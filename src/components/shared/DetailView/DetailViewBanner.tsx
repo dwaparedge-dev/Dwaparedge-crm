@@ -9,8 +9,7 @@ import {
     Typography,
     Button,
     Stack,
-    Chip,
-    useTheme
+    Chip
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
@@ -93,9 +92,6 @@ export const DetailViewBanner: React.FC<DetailViewBannerProps> = ({
     actions,
     children
 }) => {
-    const theme = useTheme();
-    const isDark = theme.palette.mode === 'dark';
-
     return (
         <Paper
             elevation={0}
@@ -104,14 +100,14 @@ export const DetailViewBanner: React.FC<DetailViewBannerProps> = ({
                 px: { xs: 2.5, sm: 3 },
                 py: 1.75,
                 minHeight: 64,
-                borderRadius: '14px',
-                background: isDark
-                    ? 'linear-gradient(90deg, #0f172a 0%, #1e293b 50%, #334155 100%)'
-                    : 'linear-gradient(90deg, #1e293b 0%, #334155 60%, #475569 100%)',
+                borderRadius: { xs: '12px', sm: '14px' },
+                background: 'linear-gradient(90deg, #1e293b 0%, #334155 60%, #475569 100%)',
                 color: '#ffffff',
-                border: '1px solid',
-                borderColor: 'rgba(255, 255, 255, 0.15)',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
                 boxShadow: '0 4px 16px rgba(15, 23, 42, 0.16)',
+                '[data-dark] &': {
+                    background: 'linear-gradient(90deg, #0f172a 0%, #1e293b 50%, #334155 100%)',
+                },
                 position: 'relative',
                 overflow: 'hidden',
                 display: 'flex',

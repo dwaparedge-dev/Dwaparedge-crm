@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId, useMemo } from "react";
-import { Box, Typography, useTheme } from "@mui/material";
+import { Box, Typography, useColorScheme, useTheme } from "@mui/material";
 import BaseChart from "./BaseChart";
 import type { ApexOptions } from "apexcharts";
 
@@ -37,6 +37,9 @@ const CommonPieChart = ({
     showExport = true,
 }: CommonPieChartProps) => {
     const theme = useTheme();
+    const { mode, systemMode } = useColorScheme();
+    const isDark = (mode === "system" ? systemMode : mode) === "dark";
+    const labelColor = isDark ? "rgba(234, 234, 255, 0.85)" : "rgba(38, 43, 67, 0.85)";
 
     const chartSeries: number[] = useMemo(() => {
         if (values) return values;
@@ -81,12 +84,14 @@ const CommonPieChart = ({
                         total: {
                             show: true,
                             label: 'Total',
+                            color: labelColor,
                             fontSize: compact ? '12px' : '16px',
                             formatter: (w: any) => {
                                 const total = w.globals.seriesTotals.reduce((a: number, b: number) => a + b, 0);
                                 return valueFormatter(total);
                             }
-                        }
+                        },
+                        value: { color: labelColor }
                     }
                 }
             }
@@ -96,15 +101,16 @@ const CommonPieChart = ({
                 show: true,
                 position: legend,
                 offsetY: 0,
-                fontSize: compact ? '10px' : '12px'
+                fontSize: compact ? '10px' : '12px',
+                labels: { colors: labelColor }
             }
             : { show: false },
         tooltip: {
-            theme: theme.palette.mode,
+            theme: isDark ? 'dark' : 'light',
             y: { formatter: valueFormatter },
         },
         };
-    }, [theme, chartLabels, colors, legend, valueFormatter, compact]);
+    }, [theme, isDark, labelColor, chartLabels, colors, legend, valueFormatter, compact]);
 
     const chartHeight = height ?? (compact ? 250 : "100%");
     const generatedId = useId();

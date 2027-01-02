@@ -8,7 +8,7 @@ import { NotifyProvider } from "./Notify";
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <AppRouterCacheProvider>
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={theme} defaultMode="light" modeStorageKey="dwaparedge-mui-template-mode">
         <CssBaseline />
         <NotifyProvider>{children}</NotifyProvider>
       </ThemeProvider>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId, useMemo } from "react";
-import { Box, Typography, useTheme } from "@mui/material";
+import { Box, Typography, useColorScheme, useTheme } from "@mui/material";
 import BaseChart from "./BaseChart";
 import type { ApexOptions } from "apexcharts";
 
@@ -63,6 +63,11 @@ const CommonLineAreaChart = ({
     showExport = true,
 }: CommonLineAreaChartProps) => {
     const theme = useTheme();
+    const { mode, systemMode } = useColorScheme();
+    const isDark = (mode === "system" ? systemMode : mode) === "dark";
+    const labelColor = isDark ? "#cbd5e1" : "#475569";
+    const borderCol = isDark ? "rgba(234, 234, 255, 0.16)" : "#CBD5E1";
+    const gridCol = isDark ? "rgba(234, 234, 255, 0.12)" : "#E2E8F0";
 
     const series: SeriesItem[] = useMemo(() => {
         if (seriesProp) return seriesProp;
@@ -105,36 +110,36 @@ const CommonLineAreaChart = ({
                     rotateAlways: false,
                     style: { 
                         fontSize: '11px', 
-                        colors: '#475569',
+                        colors: labelColor,
                         fontWeight: 600,
                         fontFamily: theme.typography.fontFamily
                     } 
                 },
-                axisBorder: { show: true, color: '#CBD5E1', height: 1 },
-                axisTicks: { show: true, color: '#CBD5E1' },
+                axisBorder: { show: true, color: borderCol, height: 1 },
+                axisTicks: { show: true, color: borderCol },
             },
             yaxis: {
                 show: true,
                 max: yMax,
                 title: { 
                     text: yAxisTitle, 
-                    style: { fontSize: '11px', fontWeight: 600, color: '#475569' } 
+                    style: { fontSize: '11px', fontWeight: 600, color: labelColor } 
                 },
                 labels: { 
                     show: true, 
-                    style: { fontSize: '11px', colors: '#475569', fontWeight: 500 }, 
+                    style: { fontSize: '11px', colors: labelColor, fontWeight: 500 }, 
                     formatter: valueFormatter 
                 },
-                axisBorder: { show: true, color: '#CBD5E1', width: 1 },
+                axisBorder: { show: true, color: borderCol, width: 1 },
             },
             dataLabels: { enabled: false },
             markers: { size: showMarkers ? 4 : 0 },
             colors: colors ? [...colors] : [theme.palette.primary.main, theme.palette.secondary.main, theme.palette.info.main],
             legend: legend
-                ? { show: true, position: legend, offsetX: 0, offsetY: legend === 'right' ? 50 : 0 }
+                ? { show: true, position: legend, offsetX: 0, offsetY: legend === 'right' ? 50 : 0, labels: { colors: labelColor } }
                 : { show: false },
             grid: {
-                borderColor: '#E2E8F0',
+                borderColor: gridCol,
                 strokeDashArray: 4,
                 padding: {
                     top: 10,
@@ -144,7 +149,7 @@ const CommonLineAreaChart = ({
                 }
             },
             tooltip: {
-                theme: theme.palette.mode,
+                theme: isDark ? 'dark' : 'light',
                 y: { formatter: valueFormatter },
             },
         };
@@ -162,20 +167,20 @@ const CommonLineAreaChart = ({
                     style: {
                         ...(base.xaxis?.labels?.style || {}),
                         ...(customOptions.xaxis?.labels?.style || {}),
-                        colors: '#475569',
+                        colors: labelColor,
                     },
                 },
                 axisBorder: {
                     ...(base.xaxis?.axisBorder || {}),
                     ...(customOptions.xaxis?.axisBorder || {}),
                     show: true,
-                    color: '#CBD5E1',
+                    color: borderCol,
                 },
                 axisTicks: {
                     ...(base.xaxis?.axisTicks || {}),
                     ...(customOptions.xaxis?.axisTicks || {}),
                     show: true,
-                    color: '#CBD5E1',
+                    color: borderCol,
                 },
                 categories,
             },
@@ -190,21 +195,21 @@ const CommonLineAreaChart = ({
                     style: {
                         ...(base.yaxis as any)?.labels?.style || {},
                         ...(customOptions.yaxis as any)?.labels?.style || {},
-                        colors: '#475569',
+                        colors: labelColor,
                     }
                 },
                 axisBorder: {
                     ...((base.yaxis as any)?.axisBorder || {}),
                     ...(customOptions.yaxis as any)?.axisBorder || {},
                     show: true,
-                    color: '#CBD5E1',
+                    color: borderCol,
                 }
             }) as any
         };
 
         return finalOptions;
     }, [
-        theme, categories, valueFormatter, yAxisTitle, yMax,
+        theme, isDark, labelColor, borderCol, gridCol, categories, valueFormatter, yAxisTitle, yMax,
         type, curve, showMarkers, stacked, stackType, colors, legend, customOptions, compact,
     ]);
 

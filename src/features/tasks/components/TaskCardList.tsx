@@ -51,7 +51,7 @@ export function TaskCardList({ rows, total, loading, page, pageSize, today, onPa
           return (
             <Box
               component="li" key={t.id}
-              sx={{ position: "relative", overflow: "hidden", border: "1px solid", borderColor: "divider", borderRadius: "12px", bgcolor: "background.paper", pl: 2, pr: 1.5, py: 1.5, boxShadow: "0 2px 10px rgba(15, 23, 42, 0.04)", "&::before": { content: '""', position: "absolute", left: 0, top: 0, bottom: 0, width: 4, bgcolor: t.priority_colour } }}
+              sx={{ position: "relative", overflow: "hidden", border: "1px solid var(--fo-card-border)", borderRadius: "12px", bgcolor: "var(--mui-palette-background-paper)", boxShadow: "var(--fo-chart-shadow)", pl: 4, pr: 3, py: 3, "&::before": { content: '""', position: "absolute", left: 0, top: 0, bottom: 0, width: 3, bgcolor: t.priority_colour } }}
             >
               <Link
                 component="button" type="button" underline="none" onClick={() => onOpen(t)} aria-haspopup="dialog"

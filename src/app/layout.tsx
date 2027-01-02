@@ -1,15 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import InitColorSchemeScript from "@mui/material/InitColorSchemeScript";
 import "./globals.css";
 import { Providers } from "@/components/common/Providers";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 
 export const viewport: Viewport = {
-  themeColor: "#384152",
+  themeColor: "#F7F7F9",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 export const metadata: Metadata = {
@@ -20,15 +22,17 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: "default", title: "DwaparEdge" },
   formatDetection: { telephone: false },
   icons: {
-    icon: [{ url: "/favicon.ico" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }, { url: "/icon-512.png", sizes: "512x512", type: "image/png" }],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: "/dwaparedge-icon.png", sizes: "475x475", type: "image/png" }],
+    shortcut: [{ url: "/dwaparedge-icon.png", type: "image/png" }],
+    apple: [{ url: "/dwaparedge-icon.png", sizes: "475x475", type: "image/png" }],
   },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body>
+        <InitColorSchemeScript attribute="data" defaultMode="light" modeStorageKey="dwaparedge-mui-template-mode" />
         <Providers>{children}</Providers>
       </body>
     </html>

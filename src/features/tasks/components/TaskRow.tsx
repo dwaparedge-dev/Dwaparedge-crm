@@ -65,8 +65,8 @@ export function TaskRow({ task: t, section, today, now, user, showCategory, busy
       component="li"
       sx={{
         listStyle: "none", display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1fr) auto" }, gap: { xs: 1, sm: 2 }, alignItems: "center",
-        px: { xs: 1.5, sm: 2 }, py: 1.5, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderLeft: "4px solid", borderLeftColor: t.priority_colour,
-        borderRadius: "12px", opacity: busy ? 0.55 : 1, transition: "box-shadow 120ms, border-color 120ms", "&:hover": { boxShadow: "0 4px 16px rgba(15, 23, 42, 0.08)" },
+        px: { xs: 3, sm: 4 }, py: 3, bgcolor: "var(--mui-palette-background-paper)", border: "1px solid var(--fo-card-border)", borderLeft: "3px solid", borderLeftColor: t.priority_colour,
+        borderRadius: "12px", boxShadow: "var(--fo-chart-shadow)", opacity: busy ? 0.55 : 1, transition: "border-color 150ms, box-shadow 150ms, transform 150ms", "&:hover": { borderColor: "var(--mui-palette-primary-main)", boxShadow: "var(--fo-card-shadow-hover)" },
       }}
     >
       <Box sx={{ minWidth: 0 }}>

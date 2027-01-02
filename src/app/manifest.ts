@@ -14,15 +14,12 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#384152",
     categories: ["business", "finance", "productivity"],
     icons: [
-      { src: "/favicon.ico", sizes: "any", type: "image/x-icon" },
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/dwaparedge-icon.png", sizes: "475x475", type: "image/png", purpose: "any" },
     ],
     shortcuts: [
-      { name: "New invoice", short_name: "Invoice", url: "/invoices/new", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
-      { name: "Record payment", short_name: "Payment", url: "/payments", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
-      { name: "Clients", short_name: "Clients", url: "/clients", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
+      { name: "New invoice", short_name: "Invoice", url: "/invoices/new", icons: [{ src: "/dwaparedge-icon.png", sizes: "475x475", type: "image/png" }] },
+      { name: "Record payment", short_name: "Payment", url: "/payments", icons: [{ src: "/dwaparedge-icon.png", sizes: "475x475", type: "image/png" }] },
+      { name: "Clients", short_name: "Clients", url: "/clients", icons: [{ src: "/dwaparedge-icon.png", sizes: "475x475", type: "image/png" }] },
     ],
   };
 }

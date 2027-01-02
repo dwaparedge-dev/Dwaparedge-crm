@@ -1,4 +1,176 @@
+:root {
+  --border-radius: 10px;
+  --border-color: var(--mui-palette-divider);
+  --primary-color: var(--mui-palette-primary-main);
+  --background-color: var(--mui-palette-background-default);
+  --header-height: 72px;
+  --header-z-index: var(--mui-zIndex-appBar);
+  --drawer-z-index: var(--mui-zIndex-drawer);
+  --backdrop-color: rgba(0, 0, 0, 0.5);
+
+  --mui-shape-customBorderRadius-xs: 2px;
+  --mui-shape-customBorderRadius-sm: 4px;
+  --mui-shape-customBorderRadius-md: 6px;
+  --mui-shape-customBorderRadius-lg: 8px;
+  --mui-shape-customBorderRadius-xl: 10px;
+
+  --mui-mainColorChannels-light: 38 43 67;
+  --mui-mainColorChannels-dark: 234 234 255;
+  --mui-mainColorChannels-lightShadow: 38 43 67;
+  --mui-mainColorChannels-darkShadow: 16 17 33;
+  --mui-mainColorChannels-shadow: var(--mui-mainColorChannels-lightShadow);
+
+  --mui-customShadows-xs: 0px 2px 6px rgb(var(--mui-mainColorChannels-lightShadow) / 0.14);
+  --mui-customShadows-sm: 0px 2px 10px rgb(var(--mui-mainColorChannels-lightShadow) / 0.16);
+  --mui-customShadows-md: 0px 4px 14px rgb(var(--mui-mainColorChannels-lightShadow) / 0.16);
+  --mui-customShadows-lg: 0px 6px 20px rgb(var(--mui-mainColorChannels-lightShadow) / 0.18);
+  --mui-customShadows-xl: 0px 8px 26px rgb(var(--mui-mainColorChannels-lightShadow) / 0.18);
+
+  --mui-palette-primary-lighterOpacity: rgb(var(--mui-palette-primary-mainChannel) / 0.08);
+  --mui-palette-primary-lightOpacity: rgb(var(--mui-palette-primary-mainChannel) / 0.16);
+  --mui-palette-primary-mainOpacity: rgb(var(--mui-palette-primary-mainChannel) / 0.24);
+  --mui-palette-secondary-lighterOpacity: rgb(var(--mui-palette-secondary-mainChannel) / 0.08);
+  --mui-palette-secondary-lightOpacity: rgb(var(--mui-palette-secondary-mainChannel) / 0.16);
+  --mui-palette-secondary-mainOpacity: rgb(var(--mui-palette-secondary-mainChannel) / 0.24);
+  --mui-palette-error-lighterOpacity: rgb(var(--mui-palette-error-mainChannel) / 0.08);
+  --mui-palette-error-lightOpacity: rgb(var(--mui-palette-error-mainChannel) / 0.16);
+  --mui-palette-error-mainOpacity: rgb(var(--mui-palette-error-mainChannel) / 0.24);
+  --mui-palette-warning-lighterOpacity: rgb(var(--mui-palette-warning-mainChannel) / 0.08);
+  --mui-palette-warning-lightOpacity: rgb(var(--mui-palette-warning-mainChannel) / 0.16);
+  --mui-palette-warning-mainOpacity: rgb(var(--mui-palette-warning-mainChannel) / 0.24);
+  --mui-palette-info-lighterOpacity: rgb(var(--mui-palette-info-mainChannel) / 0.08);
+  --mui-palette-info-lightOpacity: rgb(var(--mui-palette-info-mainChannel) / 0.16);
+  --mui-palette-info-mainOpacity: rgb(var(--mui-palette-info-mainChannel) / 0.24);
+  --mui-palette-success-lighterOpacity: rgb(var(--mui-palette-success-mainChannel) / 0.08);
+  --mui-palette-success-lightOpacity: rgb(var(--mui-palette-success-mainChannel) / 0.16);
+  --mui-palette-success-mainOpacity: rgb(var(--mui-palette-success-mainChannel) / 0.24);
+
+  /* FactoOne surface & component tokens (light) */
+  --fo-main-bg: #ffffff;
+  --fo-table-header-bg: #f5f5f7;
+  --fo-input-border: rgba(38, 43, 67, 0.22);
+  --fo-track-bg: #f5f5f8;
+  --fo-tooltip-bg: #282a42;
+  --fo-tooltip-text: #ffffff;
+  --fo-card-border: rgba(226, 232, 240, 0.9);
+  --fo-card-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+  --fo-card-shadow-hover: 0 12px 30px rgba(15, 23, 42, 0.12);
+  --fo-chart-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --fo-chart-shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.1);
+  --fo-toolbar-bg: rgba(248, 250, 252, 0.6);
+  --fo-toolbar-border: #e2e8f0;
+  --fo-navbar-bg: rgba(255, 255, 255, 0.7);
+  --fo-navbar-border: rgba(38, 43, 67, 0.12);
+  --fo-navbar-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+[data-dark] {
+  --backdrop-color: rgb(16 17 33 / 0.6);
+  --mui-mainColorChannels-shadow: var(--mui-mainColorChannels-darkShadow);
+
+  --mui-customShadows-xs: 0px 2px 6px rgb(var(--mui-mainColorChannels-darkShadow) / 0.2);
+  --mui-customShadows-sm: 0px 2px 10px rgb(var(--mui-mainColorChannels-darkShadow) / 0.24);
+  --mui-customShadows-md: 0px 4px 14px rgb(var(--mui-mainColorChannels-darkShadow) / 0.26);
+  --mui-customShadows-lg: 0px 6px 20px rgb(var(--mui-mainColorChannels-darkShadow) / 0.28);
+  --mui-customShadows-xl: 0px 8px 26px rgb(var(--mui-mainColorChannels-darkShadow) / 0.3);
+
+  /* FactoOne surface & component tokens (dark) */
+  --fo-main-bg: #1e293b;
+  --fo-table-header-bg: #3a3e5b;
+  --fo-input-border: rgba(234, 234, 255, 0.22);
+  --fo-track-bg: #3c3f59;
+  --fo-tooltip-bg: #f5f5f5;
+  --fo-tooltip-text: #30334e;
+  --fo-card-border: rgba(234, 234, 255, 0.15);
+  --fo-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --fo-card-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --fo-chart-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --fo-chart-shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.4);
+  --fo-toolbar-bg: rgba(48, 51, 78, 0.4);
+  --fo-toolbar-border: rgba(234, 234, 255, 0.12);
+  --fo-navbar-bg: rgba(48, 51, 78, 0.72);
+  --fo-navbar-border: rgba(234, 234, 255, 0.15);
+  --fo-navbar-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+}
+
 html,
 body {
   height: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+button,
+[role="button"],
+[role="tab"],
+[role="menuitem"],
+[role="option"],
+summary,
+label,
+a {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: 2px solid var(--mui-palette-primary-main);
+  outline-offset: 2px;
+}
+
+tr[tabindex="0"]:focus-visible {
+  outline-offset: -2px;
+}
+
+::selection {
+  background-color: var(--mui-palette-primary-lightOpacity, rgb(56 65 82 / 0.2));
+}
+
+a {
+  color: inherit;
+}
+
+code {
+  font-family: inherit;
+  padding-block: 2px;
+  padding-inline: 4px;
+  border-radius: 4px;
+  font-size: 90%;
+  color: var(--mui-palette-info-main);
+  background-color: rgb(var(--mui-palette-info-mainChannel) / 0.08);
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .MuiSkeleton-root,
+  .MuiSkeleton-root::after {
+    animation: none !important;
+  }
+}
+
+/* FactoOne auth mobile brand band */
+.fo-auth-brand {
+  display: none;
+}
+
+@media (max-width: 899.95px) {
+  .fo-auth-brand {
+    display: block;
+    padding: calc(20px + env(safe-area-inset-top)) 20px 22px;
+    border-radius: 0 0 20px 20px;
+    background:
+      radial-gradient(circle at 100% 0, rgba(234, 88, 12, 0.45), transparent 60%),
+      radial-gradient(circle at 0 100%, rgba(59, 130, 246, 0.22), transparent 55%),
+      #0b0f17;
+  }
 }

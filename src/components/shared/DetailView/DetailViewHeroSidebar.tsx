@@ -14,7 +14,6 @@ import {
     IconButton,
     Divider,
     Avatar,
-    useTheme,
     Collapse
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -81,8 +80,6 @@ export const DetailViewHeroSidebar: React.FC<DetailViewHeroSidebarProps> = ({
     children,
     compact = false
 }) => {
-    const theme = useTheme();
-    const isDark = theme.palette.mode === 'dark';
     const notify = useNotify();
     const showMessage = (msg: string, type: 'success' | 'error') => (type === 'success' ? notify.success(msg) : notify.error(msg));
     const [mobileAttributesOpen, setMobileAttributesOpen] = React.useState(false);
@@ -115,15 +112,15 @@ export const DetailViewHeroSidebar: React.FC<DetailViewHeroSidebarProps> = ({
                 top: { md: 16 },
                 display: 'flex',
                 flexDirection: 'column',
-                borderRadius: '16px',
-                background: isDark
-                    ? 'linear-gradient(180deg, #0f172a 0%, #1e293b 50%, #334155 100%)'
-                    : 'linear-gradient(180deg, #1e293b 0%, #334155 60%, #475569 100%)',
+                borderRadius: { xs: '12px', sm: '16px' },
+                background: 'linear-gradient(180deg, #1e293b 0%, #334155 60%, #475569 100%)',
                 color: '#ffffff',
-                border: '1px solid',
-                borderColor: 'rgba(255, 255, 255, 0.15)',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
                 boxShadow: '0 10px 30px rgba(15, 23, 42, 0.22)',
-                overflow: 'hidden'
+                overflow: 'hidden',
+                '[data-dark] &': {
+                    background: 'linear-gradient(180deg, #0f172a 0%, #1e293b 50%, #334155 100%)',
+                }
             }}
         >
             {/* Ambient Neutral Glow Overlay */}

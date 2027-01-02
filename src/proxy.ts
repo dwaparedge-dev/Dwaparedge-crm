@@ -68,6 +68,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // The manifest and app icons must load before sign-in, or the browser cannot install the app.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon-.*\\.png|apple-touch-icon\\.png|api/auth/login).*)"],
+  // The manifest, app icons, and branding assets must load before sign-in, or the login page and browser cannot load them.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|dwaparedge-logo\\.png|dwaparedge-icon\\.png|icon-.*\\.png|apple-touch-icon\\.png|api/auth/login).*)"],
 };

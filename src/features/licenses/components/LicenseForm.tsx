@@ -82,11 +82,22 @@ export function LicenseForm({ open, initial, licenseId, lockIdentity, lockDates,
               )} />
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
-              <Controller name="productId" control={control} rules={{ required: "Select a product" }} render={({ field }) => (
-                <TextField select label="Product" required fullWidth {...field} disabled={lockIdentity || products.loading} slotProps={selectLoading(products.loading)} {...f("productId")}>
-                  {products.data?.items.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}{!p.is_active && " (inactive)"}</MenuItem>)}
-                </TextField>
-              )} />
+              <Controller name="productId" control={control} rules={{ required: "Select a product" }} render={({ field }) => {
+                const items = products.data?.items ?? [];
+                const hasSelected = Boolean(field.value) && items.some((p) => p.id === field.value);
+                return (
+                  <TextField select label="Product" required fullWidth {...field} disabled={lockIdentity || products.loading} slotProps={selectLoading(products.loading)} {...f("productId")}>
+                    {items.length > 0 ? (
+                      items.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}{!p.is_active && " (inactive)"}</MenuItem>)
+                    ) : (
+                      <MenuItem value="" disabled>{products.loading ? "Loading products…" : products.error ? "Could not load products" : "No products available"}</MenuItem>
+                    )}
+                    {field.value && !hasSelected && (
+                      <MenuItem value={field.value} disabled>{products.loading ? "Loading product…" : "Selected product"}</MenuItem>
+                    )}
+                  </TextField>
+                );
+              }} />
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
               <Controller name="plan" control={control} rules={{ required: "Plan is required" }} render={({ field, fieldState }) => (

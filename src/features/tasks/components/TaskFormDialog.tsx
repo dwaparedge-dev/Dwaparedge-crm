@@ -212,6 +212,7 @@ function TaskForm({ task, initial, onClose, onSaved, categories: loadedCategorie
         <Grid size={{ xs: 12, sm: 6 }}>
           <Controller name="categoryId" control={control} render={({ field }) => (
             <TextField select label="Category" required fullWidth {...field} onChange={(e) => (e.target.value === ADD_NEW ? setAdding("category") : field.onChange(e))} {...f("categoryId")}>
+              {categoryOptions.length === 0 && !canAddConfig && <MenuItem value="" disabled>No categories available</MenuItem>}
               {categoryOptions.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
               {canAddConfig && <MenuItem value={ADD_NEW} sx={{ fontWeight: 600, color: "primary.main" }}>+ Add new category…</MenuItem>}
             </TextField>
@@ -220,6 +221,7 @@ function TaskForm({ task, initial, onClose, onSaved, categories: loadedCategorie
         <Grid size={{ xs: 12, sm: 6 }}>
           <Controller name="priorityId" control={control} render={({ field }) => (
             <TextField select label="Priority" required fullWidth {...field} onChange={(e) => (e.target.value === ADD_NEW ? setAdding("priority") : field.onChange(e))} {...f("priorityId")}>
+              {priorityOptions.length === 0 && !canAddConfig && <MenuItem value="" disabled>No priorities available</MenuItem>}
               {priorityOptions.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
               {canAddConfig && <MenuItem value={ADD_NEW} sx={{ fontWeight: 600, color: "primary.main" }}>+ Add new priority…</MenuItem>}
             </TextField>

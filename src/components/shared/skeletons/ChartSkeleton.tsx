@@ -42,7 +42,7 @@ export const ChartSkeleton: React.FC<ChartSkeletonProps> = ({
                                     width: circleSize * 0.55,
                                     height: circleSize * 0.55,
                                     borderRadius: '50%',
-                                    bgcolor: isDark ? theme.palette.background.paper : '#ffffff',
+                                    bgcolor: 'var(--mui-palette-background-paper)',
                                     display: 'flex',
                                     flexDirection: 'column',
                                     alignItems: 'center',
@@ -173,13 +173,9 @@ export const ChartSkeleton: React.FC<ChartSkeletonProps> = ({
                     height,
                     display: 'flex',
                     flexDirection: 'column',
-                    border: isDark
-                        ? `1px solid ${alpha(theme.palette.divider, 0.15)}`
-                        : '1px solid rgba(226, 232, 240, 0.9)',
-                    bgcolor: isDark ? alpha(theme.palette.background.paper, 0.6) : '#ffffff',
-                    boxShadow: isDark
-                        ? '0 2px 8px rgba(0,0,0,0.3)'
-                        : '0 2px 8px rgba(0,0,0,0.06)',
+                    border: '1px solid var(--fo-card-border)',
+                    bgcolor: 'var(--mui-palette-background-paper)',
+                    boxShadow: 'var(--fo-chart-shadow)',
                 }}
             >
                 {/* Header (Title + Action) */}

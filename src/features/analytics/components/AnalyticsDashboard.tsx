@@ -156,7 +156,7 @@ export function AnalyticsDashboard() {
   return (
     <>
       <PageHeader title="Website Analytics" subtitle="Who visits the DwaparEdge website, from where, and what they do. Only visitors who accept analytics are counted." crumbs={[{ label: "Dashboard", href: "/" }, { label: "Website Analytics" }]}
-        actions={<Chip size="small" sx={{ bgcolor: "rgb(255 255 255 / 0.2)", color: "#fff" }} label={`${data?.live ?? 0} on the site now`} />} />
+        actions={<Chip size="small" color="success" variant="outlined" label={`${data?.live ?? 0} on the site now`} sx={{ fontWeight: 600 }} />} />
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "center", justifyContent: "space-between", mb: 1.5 }}>
         <SegmentedTabs value={view} onChange={(v) => set({ view: v === "overview" ? "" : v })} tabs={VIEWS} />
         <SegmentedTabs value={range} onChange={(v) => set({ range: v === "30d" ? "" : v })} tabs={RANGES} />
@@ -203,7 +203,7 @@ export function AnalyticsDashboard() {
                           { name: "Page views", data: data.daily.map((d) => d.pageviews) },
                           { name: "Visitors (previous period)", data: data.previousVisitors },
                         ]}
-                        colors={["#1e293b", "#64748b", "#38bdf8", "#94a3b8"]} valueFormatter={(v) => String(Math.round(v))}
+                        colors={["#384152", "#059669", "#3A4BCA", "#94A3B8"]} valueFormatter={(v) => String(Math.round(v))}
                         customOptions={{ stroke: { curve: "smooth", width: [3, 3, 3, 2], dashArray: [0, 0, 0, 6] } }} />
                     </ChartCard>
                   </Grid>

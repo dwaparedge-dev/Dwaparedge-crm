@@ -3,7 +3,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 
 import React, { useEffect, useCallback } from 'react';
-import { Box, Tabs, Tab, Stack, useTheme, Paper } from '@mui/material';
+import { Box, Tabs, Tab, Stack, Paper } from '@mui/material';
 
 export interface DetailViewTabItem {
     label: string;
@@ -31,8 +31,6 @@ export const DetailViewTabs: React.FC<DetailViewTabsProps> = ({
     urlParamName = 'tab',
     children
 }) => {
-    const theme = useTheme();
-    const isDark = theme.palette.mode === 'dark';
 
     // Synchronize initial tab from URL on mount
     useEffect(() => {
@@ -75,13 +73,10 @@ export const DetailViewTabs: React.FC<DetailViewTabsProps> = ({
         <Paper
             elevation={0}
             sx={{
-                borderRadius: '16px',
-                border: '1px solid',
-                borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(226, 232, 240, 0.8)',
-                bgcolor: 'background.paper',
-                boxShadow: isDark
-                    ? '0 4px 20px rgba(0, 0, 0, 0.25)'
-                    : '0 1px 3px rgba(15, 23, 42, 0.03), 0 4px 12px -2px rgba(15, 23, 42, 0.03)',
+                borderRadius: '14px',
+                border: '1px solid var(--fo-card-border)',
+                bgcolor: 'var(--mui-palette-background-paper)',
+                boxShadow: 'var(--fo-card-shadow)',
                 overflow: 'hidden',
                 flex: 1,
                 minHeight: 0,
@@ -89,17 +84,14 @@ export const DetailViewTabs: React.FC<DetailViewTabsProps> = ({
                 flexDirection: 'column'
             }}
         >
-            {/* Sleek Segmented Pill Navigation Bar */}
+            {/* Segmented Pill Tabs Bar */}
             <Box
                 sx={{
-                    border: 'none !important',
-                    borderBottom: 'none !important',
-                    borderBlockEnd: 'none !important',
-                    boxShadow: 'none !important',
-                    px: { xs: 1.5, sm: 2 },
-                    pt: 1.25,
-                    pb: 0.75,
-                    bgcolor: 'transparent',
+                    borderBottom: '1px solid var(--fo-toolbar-border)',
+                    px: { xs: 1.5, sm: 2.5 },
+                    pt: 1.5,
+                    pb: 1.25,
+                    bgcolor: 'var(--fo-toolbar-bg)',
                     flexShrink: 0,
                     display: 'flex',
                     alignItems: 'center',
@@ -108,13 +100,12 @@ export const DetailViewTabs: React.FC<DetailViewTabsProps> = ({
             >
                 <Box
                     sx={{
-                        bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#e2e8f0',
-                        p: '3.5px',
-                        borderRadius: '10px',
+                        bgcolor: 'var(--fo-track-bg)',
+                        p: '3px',
+                        borderRadius: '9px',
                         display: 'inline-flex',
                         maxWidth: '100%',
-                        border: '1px solid',
-                        borderColor: isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(203, 213, 225, 0.9)',
+                        border: '1px solid var(--fo-toolbar-border)',
                     }}
                 >
                     <Tabs
@@ -143,30 +134,27 @@ export const DetailViewTabs: React.FC<DetailViewTabsProps> = ({
                                 py: 0.4,
                                 px: { xs: 1.1, sm: 1.35 },
                                 borderRadius: '7px',
-                                color: isDark ? 'rgba(255, 255, 255, 0.7)' : '#475569',
+                                color: 'var(--mui-palette-text-secondary)',
                                 transition: 'all 0.16s ease-in-out',
                                 '&:hover': {
-                                    color: isDark ? '#ffffff' : '#0f172a',
-                                    bgcolor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.75)',
+                                    color: 'var(--mui-palette-text-primary)',
+                                    bgcolor: 'var(--mui-palette-action-hover)',
                                 },
                                 '&.Mui-selected': {
-                                    color: '#ffffff !important',
-                                    backgroundColor: 'var(--mui-palette-primary-main, #666CFF) !important',
-                                    boxShadow: isDark
-                                        ? '0 2px 10px rgba(0, 0, 0, 0.5)'
-                                        : '0 2px 8px rgba(102, 108, 255, 0.4)',
-                                    fontWeight: 750,
-                                    border: '1px solid',
-                                    borderColor: 'rgba(255, 255, 255, 0.25)',
+                                    color: 'var(--mui-palette-primary-contrastText) !important',
+                                    backgroundColor: 'var(--mui-palette-primary-main) !important',
+                                    boxShadow: 'var(--mui-customShadows-xs)',
+                                    fontWeight: 600,
+                                    border: '1px solid var(--mui-palette-primary-main)',
                                     '& .MuiTab-iconWrapper': {
-                                        color: '#ffffff !important',
+                                        color: 'var(--mui-palette-primary-contrastText) !important',
                                         opacity: 1,
                                     },
                                     '& svg': {
-                                        color: '#ffffff !important',
+                                        color: 'var(--mui-palette-primary-contrastText) !important',
                                     },
                                     '& span': {
-                                        color: '#ffffff !important',
+                                        color: 'var(--mui-palette-primary-contrastText) !important',
                                     }
                                 },
                                 '& .MuiTab-iconWrapper': {
@@ -183,14 +171,13 @@ export const DetailViewTabs: React.FC<DetailViewTabsProps> = ({
                                 my: 'auto',
                                 mx: 0.2,
                                 borderRadius: '6px',
-                                color: isDark ? 'rgba(255, 255, 255, 0.6)' : '#64748b',
-                                bgcolor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.9)',
-                                border: '1px solid',
-                                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(203, 213, 225, 0.8)',
+                                color: 'var(--mui-palette-text-secondary)',
+                                bgcolor: 'var(--mui-palette-background-paper)',
+                                border: '1px solid var(--mui-palette-divider)',
                                 transition: 'all 0.15s ease',
                                 '&:hover': {
-                                    bgcolor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#ffffff',
-                                    color: 'primary.main',
+                                    bgcolor: 'var(--mui-palette-action-hover)',
+                                    color: 'var(--mui-palette-primary-main)',
                                 },
                                 '&.Mui-disabled': {
                                     opacity: 0.15,
@@ -208,38 +195,38 @@ export const DetailViewTabs: React.FC<DetailViewTabsProps> = ({
                                 switch (color) {
                                     case 'success':
                                         return {
-                                            bg: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.1)',
-                                            color: isDark ? '#34d399' : '#059669',
-                                            border: isDark ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.25)',
+                                            bg: 'var(--mui-palette-success-lighterOpacity)',
+                                            color: 'var(--mui-palette-success-main)',
+                                            border: 'var(--mui-palette-success-main)',
                                             dot: '#10b981',
                                         };
                                     case 'warning':
                                         return {
-                                            bg: isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.1)',
-                                            color: isDark ? '#fbbf24' : '#d97706',
-                                            border: isDark ? 'rgba(245, 158, 11, 0.3)' : 'rgba(245, 158, 11, 0.25)',
+                                            bg: 'var(--mui-palette-warning-lighterOpacity)',
+                                            color: 'var(--mui-palette-warning-main)',
+                                            border: 'var(--mui-palette-warning-main)',
                                             dot: '#f59e0b',
                                         };
                                     case 'error':
                                         return {
-                                            bg: isDark ? 'rgba(239, 68, 68, 0.16)' : 'rgba(239, 68, 68, 0.1)',
-                                            color: isDark ? '#f87171' : '#dc2626',
-                                            border: isDark ? 'rgba(239, 68, 68, 0.3)' : 'rgba(239, 68, 68, 0.25)',
+                                            bg: 'var(--mui-palette-error-lighterOpacity)',
+                                            color: 'var(--mui-palette-error-main)',
+                                            border: 'var(--mui-palette-error-main)',
                                             dot: '#ef4444',
                                         };
                                     case 'primary':
                                     case 'info':
                                         return {
-                                            bg: isDark ? 'rgba(37, 99, 235, 0.18)' : 'rgba(37, 99, 235, 0.09)',
-                                            color: isDark ? '#60a5fa' : '#2563eb',
-                                            border: isDark ? 'rgba(37, 99, 235, 0.3)' : 'rgba(37, 99, 235, 0.22)',
-                                            dot: '#2563eb',
+                                            bg: 'var(--mui-palette-info-lighterOpacity)',
+                                            color: 'var(--mui-palette-info-main)',
+                                            border: 'var(--mui-palette-info-main)',
+                                            dot: '#3A4BCA',
                                         };
                                     default:
                                         return {
-                                            bg: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
-                                            color: isDark ? 'rgba(255, 255, 255, 0.7)' : '#64748b',
-                                            border: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(226, 232, 240, 0.8)',
+                                            bg: 'var(--mui-palette-action-hover)',
+                                            color: 'var(--mui-palette-text-secondary)',
+                                            border: 'var(--mui-palette-divider)',
                                             dot: '#64748b',
                                         };
                                 }
@@ -254,22 +241,20 @@ export const DetailViewTabs: React.FC<DetailViewTabsProps> = ({
                                     iconPosition="start"
                                     sx={{
                                         ...(isSelected && {
-                                            color: '#ffffff !important',
-                                            backgroundColor: 'var(--mui-palette-primary-main, #666CFF) !important',
-                                            boxShadow: isDark
-                                                ? '0 2px 10px rgba(0, 0, 0, 0.5)'
-                                                : '0 2px 8px rgba(102, 108, 255, 0.4)',
-                                            fontWeight: 750,
-                                            border: '1px solid rgba(255, 255, 255, 0.25)',
+                                            color: 'var(--mui-palette-primary-contrastText) !important',
+                                            backgroundColor: 'var(--mui-palette-primary-main) !important',
+                                            boxShadow: 'var(--mui-customShadows-xs)',
+                                            fontWeight: 600,
+                                            border: '1px solid var(--mui-palette-primary-main)',
                                             '& .MuiTab-iconWrapper': {
-                                                color: '#ffffff !important',
+                                                color: 'var(--mui-palette-primary-contrastText) !important',
                                                 opacity: 1,
                                             },
                                             '& svg': {
-                                                color: '#ffffff !important',
+                                                color: 'var(--mui-palette-primary-contrastText) !important',
                                             },
                                             '& span': {
-                                                color: '#ffffff !important',
+                                                color: 'var(--mui-palette-primary-contrastText) !important',
                                             }
                                         })
                                     }}
@@ -288,11 +273,11 @@ export const DetailViewTabs: React.FC<DetailViewTabsProps> = ({
                                                         lineHeight: 1.3,
                                                         bgcolor: isSelected
                                                             ? 'rgba(255, 255, 255, 0.25)'
-                                                            : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'),
-                                                        color: isSelected ? '#ffffff' : (isDark ? 'rgba(255, 255, 255, 0.8)' : '#475569'),
+                                                            : 'var(--mui-palette-action-selected)',
+                                                        color: isSelected ? '#ffffff' : 'var(--mui-palette-text-secondary)',
                                                         border: isSelected
                                                             ? '1px solid rgba(255, 255, 255, 0.35)'
-                                                            : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(203, 213, 225, 0.8)'),
+                                                            : '1px solid var(--mui-palette-divider)',
                                                         transition: 'all 0.18s ease',
                                                     }}
                                                 >
@@ -357,7 +342,7 @@ export const DetailViewTabs: React.FC<DetailViewTabsProps> = ({
                     flexDirection: 'column',
                     '&::-webkit-scrollbar': { width: '6px' },
                     '&::-webkit-scrollbar-thumb': {
-                        bgcolor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)',
+                        bgcolor: 'var(--mui-palette-divider)',
                         borderRadius: '6px'
                     }
                 }}

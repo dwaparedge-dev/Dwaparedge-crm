@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { Box, Skeleton, useTheme, alpha } from '@mui/material';
+import { Box, Skeleton } from '@mui/material';
 
 export interface TableSkeletonProps {
     /** Number of body rows to render (default 6) */
@@ -39,29 +39,21 @@ export const TableSkeleton: React.FC<TableSkeletonProps> = ({
     columnWidths,
     showPagination = false,
 }) => {
-    const theme = useTheme();
-    const isDark = theme.palette.mode === 'dark';
 
     const containerSx = standalone
         ? {
               width: '100%',
               borderRadius: '14px',
               overflow: 'hidden',
-              border: isDark
-                  ? `1px solid ${alpha(theme.palette.divider, 0.15)}`
-                  : '1px solid rgba(226, 232, 240, 0.9)',
-              bgcolor: isDark ? alpha(theme.palette.background.paper, 0.7) : '#ffffff',
-              boxShadow: isDark
-                  ? '0 4px 20px rgba(0,0,0,0.35)'
-                  : '0 6px 24px rgba(15, 23, 42, 0.05)',
+              border: '1px solid var(--fo-card-border)',
+              bgcolor: 'var(--mui-palette-background-paper)',
+              boxShadow: 'var(--fo-card-shadow)',
           }
         : {
               width: '100%',
               height: '100%',
               overflow: 'hidden',
-              bgcolor: isDark
-                  ? alpha(theme.palette.background.paper, 0.6)
-                  : alpha('#ffffff', 0.85),
+              bgcolor: 'var(--mui-palette-background-paper)',
               backdropFilter: 'blur(4px)',
           };
 
@@ -77,9 +69,7 @@ export const TableSkeleton: React.FC<TableSkeletonProps> = ({
                         px: 2.5,
                         borderBottom: '1px solid',
                         borderColor: 'divider',
-                        bgcolor: isDark
-                            ? alpha(theme.palette.background.default, 0.5)
-                            : alpha('#f8fafc', 0.8),
+                        bgcolor: 'var(--fo-table-header-bg)',
                     }}
                 >
                     {Array.from({ length: columnCount }).map((_, i) => {

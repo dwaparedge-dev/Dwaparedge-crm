@@ -6,7 +6,7 @@ import TextField from "@mui/material/TextField";
 import SearchIcon from "@mui/icons-material/SearchRounded";
 import { visibleNavGroups } from "./nav";
 
-/** Quick jump to any page of the app. (Searching records comes later.) */
+/** Quick jump to any page of the app styled to match FactoOne's GlobalSearch pill. */
 export function PageSearch({ onNavigate, permissions }: { onNavigate: (href: string) => void; permissions: readonly string[] }) {
   const [input, setInput] = useState("");
   const options = useMemo(() => visibleNavGroups(permissions).flatMap((g) => g.items).filter((i) => i.ready), [permissions]);
@@ -22,7 +22,7 @@ export function PageSearch({ onNavigate, permissions }: { onNavigate: (href: str
       blurOnSelect
       clearOnBlur
       noOptionsText="No matching page"
-      sx={{ width: { xs: 140, sm: 240, md: 300 } }}
+      sx={{ width: { xs: 160, sm: 240, md: 300 } }}
       renderInput={(params) => (
         <TextField
           {...params}
@@ -30,9 +30,30 @@ export function PageSearch({ onNavigate, permissions }: { onNavigate: (href: str
           slotProps={{
             ...params.slotProps,
             htmlInput: { ...params.slotProps.htmlInput, "aria-label": "Search pages" },
-            input: { ...params.slotProps.input, startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 19 }} /></InputAdornment> },
+            input: {
+              ...params.slotProps.input,
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon sx={{ fontSize: 19, color: "var(--mui-palette-text-secondary)" }} />
+                </InputAdornment>
+              ),
+            },
           }}
-          sx={{ "& .MuiOutlinedInput-root": { height: 38, borderRadius: "10px", fontSize: "0.84rem", bgcolor: "rgb(255 255 255 / 0.9)", "& fieldset": { borderWidth: 1.5, borderColor: "#94a3b8" } } }}
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              height: 38,
+              borderRadius: "12px",
+              fontSize: "0.84rem",
+              bgcolor: "var(--mui-palette-background-paper)",
+              transition: "border-color 0.2s ease, box-shadow 0.2s ease",
+              "& fieldset": { borderWidth: 1, borderColor: "var(--mui-palette-divider)" },
+              "&:hover fieldset": { borderColor: "var(--mui-palette-primary-main)" },
+              "&.Mui-focused": {
+                boxShadow: "0 0 0 3px var(--mui-palette-primary-lightOpacity)",
+              },
+              "&.Mui-focused fieldset": { borderColor: "var(--mui-palette-primary-main)", borderWidth: 1.5 },
+            },
+          }}
         />
       )}
     />

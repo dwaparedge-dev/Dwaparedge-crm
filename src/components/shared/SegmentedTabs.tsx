@@ -1,189 +1,144 @@
-'use client';
-/* Copied from FactoONE (Factoonemini/frontend) so both products share one look. Keep in sync rather than restyling here. */
- 
+"use client";
 
-import React from 'react';
-import { Box, Typography, useTheme, alpha, SxProps, Theme } from '@mui/material';
+import React from "react";
+import { Box, Typography, SxProps, Theme } from "@mui/material";
 
 export interface SegmentedTabItem {
-    /** Tab unique value/key */
-    value: string | number;
-    /** Human-readable tab label */
-    label: string;
-    /** Optional numeric count or string badge */
-    count?: number | string;
-    /** Optional start icon */
-    icon?: React.ReactNode;
-    /** Optional disable flag */
-    disabled?: boolean;
+  value: string | number;
+  label: string;
+  count?: number | string;
+  icon?: React.ReactNode;
+  disabled?: boolean;
 }
 
 export interface SegmentedTabsProps {
-    /** List of tab items */
-    tabs: SegmentedTabItem[];
-    /** Currently selected tab value */
-    activeTab: string | number;
-    /** Tab change handler */
-    onChange: (value: any) => void;
-    /** Size variant */
-    size?: 'small' | 'medium';
-    /** Whether container stretches to full width */
-    fullWidth?: boolean;
-    /** Custom container SX overrides */
-    sx?: SxProps<Theme>;
+  tabs: SegmentedTabItem[];
+  activeTab: string | number;
+  onChange: (value: any) => void;
+  size?: "small" | "medium";
+  fullWidth?: boolean;
+  sx?: SxProps<Theme>;
 }
 
-/**
- * Standardized Joined Segmented Tabs for FactoONE.
- * Provides a unified, ultra-clean segmented control with item count badges,
- * active contrast highlights, and full dark/light mode responsiveness.
- * Replaces ad-hoc ToggleButtonGroup, chips, and custom box implementations.
- */
+/** Exact FactoOne joined segmented tabs control with pill badges and light/dark adaptation. */
 export const SegmentedTabs: React.FC<SegmentedTabsProps> = ({
-    tabs,
-    activeTab,
-    onChange,
-    size = 'medium',
-    fullWidth = false,
-    sx = {},
+  tabs,
+  activeTab,
+  onChange,
+  size = "medium",
+  fullWidth = false,
+  sx = {},
 }) => {
-    const theme = useTheme();
-    const isDark = theme.palette.mode === 'dark';
+  const containerHeight = size === "small" ? 36 : 42;
+  const badgeHeight = size === "small" ? 18 : 20;
+  const fontSize = size === "small" ? "0.78rem" : "0.84rem";
+  const pxPadding = size === "small" ? 2.5 : 3.5;
 
-    const containerHeight = size === 'small' ? 34 : 42;
-    const badgeHeight = size === 'small' ? 18 : 20;
-    const fontSize = size === 'small' ? '0.78rem' : '0.84rem';
-    const pxPadding = size === 'small' ? 1.75 : 2.5;
+  return (
+    <Box
+      sx={{
+        display: fullWidth ? "flex" : "inline-flex",
+        alignItems: "center",
+        height: containerHeight,
+        borderRadius: "10px",
+        border: "1px solid var(--fo-toolbar-border)",
+        bgcolor: "var(--mui-palette-background-paper)",
+        boxShadow: "0 1px 3px rgba(0, 0, 0, 0.03)",
+        overflow: "hidden",
+        p: "3px",
+        gap: "2px",
+        boxSizing: "border-box",
+        maxWidth: "100%",
+        overflowX: "auto",
+        scrollbarWidth: "none",
+        "&::-webkit-scrollbar": { display: "none" },
+        ...sx,
+      }}
+    >
+      {tabs.map((tab) => {
+        const isSelected = String(tab.value) === String(activeTab);
 
-    return (
-        <Box
-            sx={{
-                display: fullWidth ? 'flex' : 'inline-flex',
-                alignItems: 'center',
-                height: containerHeight,
-                borderRadius: '10px',
-                border: `1px solid ${isDark ? alpha(theme.palette.divider, 0.6) : '#e2e8f0'}`,
-                bgcolor: isDark ? 'rgba(255, 255, 255, 0.02)' : '#ffffff',
-                boxShadow: isDark ? 'none' : '0 1px 3px rgba(0, 0, 0, 0.02)',
-                overflow: 'hidden',
-                p: '3px',
-                gap: '2px',
-                boxSizing: 'border-box',
-                maxWidth: '100%',
-                overflowX: 'auto',
-                ...sx,
+        return (
+          <Box
+            key={String(tab.value)}
+            onClick={() => !tab.disabled && onChange(tab.value)}
+            role="tab"
+            aria-selected={isSelected}
+            tabIndex={tab.disabled ? -1 : 0}
+            onKeyDown={(e) => {
+              if ((e.key === "Enter" || e.key === " ") && !tab.disabled) {
+                e.preventDefault();
+                onChange(tab.value);
+              }
             }}
-        >
-            {tabs.map((tab) => {
-                const isSelected = String(tab.value) === String(activeTab);
+            sx={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              height: "100%",
+              px: pxPadding,
+              borderRadius: "7px",
+              cursor: tab.disabled ? "not-allowed" : "pointer",
+              opacity: tab.disabled ? 0.5 : 1,
+              userSelect: "none",
+              whiteSpace: "nowrap",
+              flexShrink: 0,
+              transition: "all 0.18s cubic-bezier(0.4, 0, 0.2, 1)",
+              flex: fullWidth ? 1 : "initial",
+              bgcolor: isSelected ? "var(--mui-palette-action-selected)" : "transparent",
+              color: isSelected ? "var(--mui-palette-text-primary)" : "var(--mui-palette-text-secondary)",
+              "&:hover": {
+                bgcolor: isSelected ? "var(--mui-palette-action-focus)" : "var(--mui-palette-action-hover)",
+                color: "var(--mui-palette-text-primary)",
+              },
+            }}
+          >
+            {tab.icon && (
+              <Box component="span" sx={{ display: "inline-flex", mr: 1, fontSize: 18, color: "inherit" }}>
+                {tab.icon}
+              </Box>
+            )}
 
-                return (
-                    <Box
-                        key={String(tab.value)}
-                        onClick={() => !tab.disabled && onChange(tab.value)}
-                        role="tab"
-                        aria-selected={isSelected}
-                        tabIndex={tab.disabled ? -1 : 0}
-                        onKeyDown={(e) => {
-                            if ((e.key === 'Enter' || e.key === ' ') && !tab.disabled) {
-                                e.preventDefault();
-                                onChange(tab.value);
-                            }
-                        }}
-                        sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            height: '100%',
-                            px: pxPadding,
-                            borderRadius: '7px',
-                            cursor: tab.disabled ? 'not-allowed' : 'pointer',
-                            opacity: tab.disabled ? 0.5 : 1,
-                            userSelect: 'none',
-                            whiteSpace: 'nowrap',
-                            transition: 'all 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
-                            flex: fullWidth ? 1 : 'initial',
-                            bgcolor: isSelected
-                                ? isDark
-                                    ? alpha(theme.palette.text.primary, 0.14)
-                                    : '#e2e8f0'
-                                : 'transparent',
-                            color: isSelected
-                                ? theme.palette.text.primary
-                                : theme.palette.text.secondary,
-                            '&:hover': {
-                                bgcolor: isSelected
-                                    ? isDark
-                                        ? alpha(theme.palette.text.primary, 0.18)
-                                        : '#cbd5e1'
-                                    : isDark
-                                        ? alpha(theme.palette.text.primary, 0.05)
-                                        : alpha(theme.palette.action.hover, 0.08),
-                                color: theme.palette.text.primary,
-                            },
-                        }}
-                    >
-                        {tab.icon && (
-                            <Box
-                                component="span"
-                                sx={{
-                                    display: 'inline-flex',
-                                    mr: 1,
-                                    fontSize: 18,
-                                    color: isSelected ? theme.palette.text.primary : 'inherit',
-                                }}
-                            >
-                                {tab.icon}
-                            </Box>
-                        )}
+            <Typography
+              variant="body2"
+              sx={{
+                fontSize: { xs: "0.75rem", sm: fontSize },
+                fontWeight: isSelected ? 700 : 600,
+                letterSpacing: "-0.01em",
+                color: "inherit",
+              }}
+            >
+              {tab.label}
+            </Typography>
 
-                        <Typography
-                            variant="body2"
-                            sx={{
-                                fontSize,
-                                fontWeight: isSelected ? 800 : 600,
-                                letterSpacing: '-0.01em',
-                            }}
-                        >
-                            {tab.label}
-                        </Typography>
-
-                        {tab.count !== undefined && tab.count !== null && (
-                            <Box
-                                component="span"
-                                sx={{
-                                    ml: 1,
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    minWidth: badgeHeight,
-                                    height: badgeHeight,
-                                    px: 0.75,
-                                    borderRadius: '999px',
-                                    fontSize: '0.72rem',
-                                    fontWeight: isSelected ? 800 : 700,
-                                    lineHeight: 1,
-                                    bgcolor: isSelected
-                                        ? isDark
-                                            ? alpha(theme.palette.text.primary, 0.22)
-                                            : '#cbd5e1'
-                                        : isDark
-                                            ? alpha(theme.palette.text.primary, 0.08)
-                                            : '#f1f5f9',
-                                    color: isSelected
-                                        ? theme.palette.text.primary
-                                        : theme.palette.text.secondary,
-                                    transition: 'all 0.18s ease',
-                                }}
-                            >
-                                {tab.count}
-                            </Box>
-                        )}
-                    </Box>
-                );
-            })}
-        </Box>
-    );
+            {tab.count !== undefined && tab.count !== null && (
+              <Box
+                component="span"
+                sx={{
+                  ml: 1.25,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minWidth: badgeHeight,
+                  height: badgeHeight,
+                  px: 1.25,
+                  borderRadius: "999px",
+                  fontSize: "0.7rem",
+                  fontWeight: isSelected ? 800 : 700,
+                  lineHeight: 1,
+                  bgcolor: isSelected ? "var(--mui-palette-action-focus)" : "var(--fo-track-bg)",
+                  color: isSelected ? "var(--mui-palette-text-primary)" : "var(--mui-palette-text-secondary)",
+                  transition: "all 0.18s ease",
+                }}
+              >
+                {tab.count}
+              </Box>
+            )}
+          </Box>
+        );
+      })}
+    </Box>
+  );
 };
 
 export default SegmentedTabs;

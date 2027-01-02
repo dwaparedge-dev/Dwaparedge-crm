@@ -8,7 +8,6 @@ import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
 import Grid from "@mui/material/Grid";
 import IconButton from "@mui/material/IconButton";
-import LinearProgress from "@mui/material/LinearProgress";
 import MenuItem from "@mui/material/MenuItem";
 import Tab from "@mui/material/Tab";
 import Table from "@mui/material/Table";
@@ -25,11 +24,10 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckIcon from "@mui/icons-material/CheckCircleOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import WarningIcon from "@mui/icons-material/WarningAmberOutlined";
+import { useColorScheme } from "@mui/material/styles";
 import { format, parse, parseISO } from "date-fns";
 import ChartCard from "@/components/shared/ChartCard";
 import BaseChart from "@/components/shared/charts/BaseChart";
-import CommonLineAreaChart from "@/components/shared/charts/CommonLineAreaChart";
-import CommonPieChart from "@/components/shared/charts/CommonPieChart";
 import { DashboardBodySkeleton } from "@/components/common/PageSkeletons";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ErrorState } from "@/components/common/states";
@@ -46,134 +44,290 @@ type Data = Awaited<ReturnType<typeof getDashboard>>;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const num = (v: string | number) => Number(v);
-const INK = "#384152";
-const GREEN = "#2E7D32";
-const AMBER = "#FDB528";
-const RED = "#FF4D49";
-const AMBER_TEXT = "#B7791F"; // amber dark enough to read as text
-const CYAN = "#26C6F9";
-const GREY = "#9AA3B2";
 
-/** Compact table used inside cards. */
+// FactoOne (Aris-Factoone) design tokens — full light + dark mode via CSS variables.
+const PRIMARY = "#384152";
+const SUCCESS = "#059669";
+const ERROR = "#DC2626";
+const WARNING = "#D78C40";
+const TEXT_PRIMARY = "var(--mui-palette-text-primary)";
+const TEXT_SECONDARY = "var(--mui-palette-text-secondary)";
+const BORDER = "var(--fo-card-border)";
+const DIVIDER = "var(--mui-palette-divider)";
+const TABLE_HEAD_BG = "var(--fo-table-header-bg)";
+
+/** Clean flat table matching FactoOne's table headers and hairline dividers. */
 const tableSx = {
-  "& .MuiTableCell-root": { py: 0.9, px: 1.5, fontSize: "0.8125rem", whiteSpace: "nowrap" },
-  "& .MuiTableCell-head": { py: 0.75, fontSize: "0.68rem" },
+  "& .MuiTableCell-root": {
+    py: 2.25,
+    px: 4,
+    fontSize: "0.8125rem",
+    whiteSpace: "nowrap",
+    borderColor: DIVIDER,
+    color: TEXT_PRIMARY,
+  },
+  "& .MuiTableCell-head": {
+    py: 2.25,
+    px: 4,
+    fontSize: "0.75rem",
+    fontWeight: 600,
+    color: TEXT_SECONDARY,
+    bgcolor: TABLE_HEAD_BG,
+    borderBottom: `1px solid ${DIVIDER}`,
+    textTransform: "none",
+    letterSpacing: "0.02em",
+  },
   "& .MuiTableRow-root:last-child .MuiTableCell-body": { borderBottom: 0 },
   "& .num": { textAlign: "right", fontVariantNumeric: "tabular-nums" },
 };
 
 function Delta({ current, previous, invert = false }: { current: number; previous: number; invert?: boolean }) {
-  if (previous <= 0) return <Typography variant="caption" color="text.secondary">{current > 0 ? "New this period" : "No activity"}</Typography>;
+  if (previous <= 0) {
+    return (
+      <Typography component="span" variant="caption" sx={{ color: TEXT_SECONDARY }}>
+        {current > 0 ? "New this period" : "No activity"}
+      </Typography>
+    );
+  }
   const pct = Math.round(((current - previous) / previous) * 100);
   const good = pct === 0 ? null : (pct > 0) !== invert;
   return (
-    <Typography variant="caption" sx={{ fontWeight: 700, color: good === null ? "text.secondary" : good ? "success.main" : "error.main" }}>
+    <Typography
+      component="span"
+      variant="caption"
+      sx={{
+        fontWeight: 600,
+        color: good === null ? TEXT_SECONDARY : good ? "var(--mui-palette-success-main)" : "var(--mui-palette-error-main)",
+      }}
+    >
       {pct >= 0 ? "▲" : "▼"} {Math.abs(pct)}%
-      <Typography component="span" variant="caption" color="text.secondary" sx={{ fontWeight: 400 }}> vs previous</Typography>
     </Typography>
   );
 }
 
-function Kpi({ label, value, footer, color, href, spark, tone }: { label: string; value: string; footer: React.ReactNode; color: string; href: string; spark?: number[]; tone?: string }) {
+function Kpi({ label, value, footer, href, tone, accent }: { label: string; value: string; footer: React.ReactNode; href: string; tone?: string; accent?: string }) {
   return (
-    <Card component={Link} href={href} sx={{ display: "block", height: "100%", color: "inherit", textDecoration: "none", p: 1.75, pb: 1.25, borderRadius: "12px", border: "1px solid rgba(226,232,240,0.9)", boxShadow: "0 2px 10px rgba(15,23,42,0.05)", position: "relative", overflow: "hidden", transition: "box-shadow .2s, transform .2s", "&:hover": { boxShadow: "0 8px 22px rgba(15,23,42,0.1)", transform: "translateY(-2px)" }, "&::before": { content: '""', position: "absolute", left: 0, right: 0, top: 0, height: 3, bgcolor: color } }}>
-      <Typography sx={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "text.secondary" }}>{label}</Typography>
-      <Typography sx={{ fontSize: "1.45rem", fontWeight: 700, lineHeight: 1.25, mt: 0.25, color: tone ?? "text.primary", fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
-      <Box sx={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", mt: 0.5, minHeight: 34 }}>
-        <Box sx={{ minWidth: 0, pb: 0.25 }}>{footer}</Box>
-        {spark && spark.some((v) => v > 0) && (
-          <Box sx={{ width: 84, height: 34, flexShrink: 0, mr: -0.5 }}>
-            <BaseChart type="area" height={34} series={[{ name: label, data: spark }]}
-              options={{ chart: { sparkline: { enabled: true }, animations: { enabled: false } }, stroke: { curve: "smooth", width: 2 }, colors: [color], fill: { type: "gradient", gradient: { opacityFrom: 0.35, opacityTo: 0.02 } }, tooltip: { enabled: false } }} />
-          </Box>
-        )}
-      </Box>
+    <Card
+      component={Link}
+      href={href}
+      sx={{
+        position: "relative",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        height: "100%",
+        color: "inherit",
+        textDecoration: "none",
+        p: 3.5,
+        borderRadius: "14px",
+        border: `1px solid ${BORDER}`,
+        boxShadow: "var(--fo-card-shadow)",
+        bgcolor: "var(--mui-palette-background-paper)",
+        transition: "transform 0.2s ease, box-shadow 0.2s ease",
+        "&::before": {
+          content: '""',
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 3.5,
+          background: accent ?? "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+        },
+        "&:hover": {
+          transform: "translateY(-2px)",
+          boxShadow: "var(--fo-card-shadow-hover)",
+        },
+      }}
+    >
+      <Typography sx={{ fontSize: "0.78rem", fontWeight: 600, color: TEXT_SECONDARY, lineHeight: 1.35 }}>
+        {label}
+      </Typography>
+      <Typography
+        sx={{
+          fontSize: { xs: "1.25rem", sm: "1.5rem" },
+          fontWeight: 800,
+          lineHeight: 1.25,
+          mt: 1.25,
+          mb: 0.75,
+          letterSpacing: "-0.02em",
+          color: tone ?? TEXT_PRIMARY,
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {value}
+      </Typography>
+      <Box sx={{ minWidth: 0, lineHeight: 1.35 }}>{footer}</Box>
     </Card>
   );
 }
 
 /**
- * What on the Task Desk is waiting for you right now: overdue tasks (red warning), follow-ups that have come back and tasks due
- * today (amber warnings). Each figure opens the Desk at that section; "Open the Desk" opens all of it. Nothing is drawn until the
- * first count has arrived (the starting zeros would otherwise flash "Nothing due today" on a Dashboard that has something waiting).
+ * Tonal "Needs you today" banner matching FactoOne's alert surface tokens.
  */
 function NeedsYouToday() {
   const { counts, loaded } = useDeskSummary();
   if (!loaded) return null;
   const figures = needsYou(counts);
   const clear = figures.length === 0;
-  const colourOf = (tone: "red" | "amber") => (tone === "red" ? RED : AMBER_TEXT);
-  const edge = figures.some((f) => f.tone === "red") ? RED : clear ? GREEN : AMBER;
+  const colourOf = (tone: "red" | "amber") => (tone === "red" ? "var(--mui-palette-error-main)" : "var(--mui-palette-warning-main)");
+
   return (
-    <Card
-      sx={{ p: 1.75, borderRadius: "12px", border: "1px solid rgba(226,232,240,0.9)", boxShadow: "0 2px 10px rgba(15,23,42,0.05)", position: "relative", overflow: "hidden", "&::before": { content: '""', position: "absolute", left: 0, right: 0, top: 0, height: 3, bgcolor: edge } }}
+    <Box
+      sx={{
+        px: 4,
+        py: 2.5,
+        borderRadius: "12px",
+        bgcolor: clear ? "var(--mui-palette-success-lighterOpacity)" : "var(--mui-palette-warning-lighterOpacity)",
+        border: `1px solid ${clear ? "var(--mui-palette-success-main)" : "var(--mui-palette-warning-main)"}`,
+        display: "flex",
+        alignItems: "center",
+        flexWrap: "wrap",
+        columnGap: 3.5,
+        rowGap: 1.5,
+      }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 3, rowGap: 1 }}>
-        <Typography sx={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "text.secondary" }}>Needs you today</Typography>
-        {clear && (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, color: GREEN }}>
-            <CheckIcon sx={{ fontSize: 20 }} />
-            <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>Nothing due today</Typography>
-          </Box>
-        )}
-        {figures.map((f) => (
-          <Box
-            key={f.key} component={Link} href={deskHref(f.section)} aria-label={`${f.value} ${f.label}: open in the Desk`}
-            sx={{ display: "flex", alignItems: "center", gap: 0.75, color: "inherit", textDecoration: "none", borderRadius: 1, px: 0.5, mx: -0.5, "&:hover": { bgcolor: "action.hover" } }}
-          >
-            <WarningIcon sx={{ fontSize: 22, color: colourOf(f.tone) }} />
-            <Typography component="span" sx={{ fontSize: "1.45rem", fontWeight: 700, lineHeight: 1.25, color: colourOf(f.tone), fontVariantNumeric: "tabular-nums" }}>{f.value}</Typography>
-            <Typography component="span" variant="body2" color="text.secondary">{f.label}</Typography>
-          </Box>
-        ))}
-        <Box
-          component={Link} href={deskHref()}
-          sx={{ display: "flex", alignItems: "center", gap: 0.5, ml: { sm: "auto" }, color: "primary.main", textDecoration: "none", fontSize: "0.8125rem", fontWeight: 600, "&:hover": { textDecoration: "underline" } }}
-        >
-          Open the Desk <ArrowForwardIcon sx={{ fontSize: 16 }} />
+      <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: clear ? "var(--mui-palette-success-main)" : "var(--mui-palette-warning-main)" }}>
+        Needs you today
+      </Typography>
+
+      {clear && (
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, color: "var(--mui-palette-success-main)" }}>
+          <CheckIcon sx={{ fontSize: 17 }} />
+          <Typography component="span" sx={{ fontSize: "0.8125rem", fontWeight: 500 }}>
+            Nothing due today
+          </Typography>
         </Box>
+      )}
+
+      {figures.map((f, idx) => (
+        <Box key={f.key} sx={{ display: "flex", alignItems: "center", gap: 3 }}>
+          {idx > 0 && <Box sx={{ width: 4, height: 4, borderRadius: "50%", bgcolor: "var(--mui-palette-divider)" }} />}
+          <Box
+            component={Link}
+            href={deskHref(f.section)}
+            aria-label={`${f.value} ${f.label}: open in the Desk`}
+            sx={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 1.25,
+              color: TEXT_PRIMARY,
+              textDecoration: "none",
+              borderRadius: "6px",
+              px: 1,
+              mx: -1,
+              "&:hover": { textDecoration: "underline" },
+            }}
+          >
+            <Typography
+              component="span"
+              sx={{
+                fontSize: "0.8125rem",
+                fontWeight: 700,
+                color: colourOf(f.tone),
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {f.value}
+            </Typography>
+            <Typography component="span" sx={{ fontSize: "0.8125rem", color: TEXT_SECONDARY }}>
+              {f.label}
+            </Typography>
+          </Box>
+        </Box>
+      ))}
+
+      <Box
+        component={Link}
+        href={deskHref()}
+        sx={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 1,
+          ml: { sm: "auto" },
+          color: "var(--mui-palette-primary-main)",
+          textDecoration: "none",
+          fontSize: "0.8125rem",
+          fontWeight: 600,
+          "&:hover": { textDecoration: "underline" },
+        }}
+      >
+        Open my desk <ArrowForwardIcon sx={{ fontSize: 15 }} />
       </Box>
-    </Card>
+    </Box>
   );
 }
 
 const viewAll = (href: string) => (
-  <Button size="small" component={Link} href={href} endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />} sx={{ fontSize: "0.75rem", py: 0 }}>View all</Button>
+  <Button
+    size="small"
+    component={Link}
+    href={href}
+    endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
+    sx={{
+      fontSize: "0.75rem",
+      fontWeight: 600,
+      color: "var(--mui-palette-primary-main)",
+      py: 0.5,
+      px: 1.5,
+      minWidth: 0,
+      "&:hover": { bgcolor: "var(--mui-palette-primary-lighterOpacity)" },
+    }}
+  >
+    View all
+  </Button>
 );
 
-function Share({ value, color }: { value: number; color: string }) {
+function StatLine({ label, value, strong, accent }: { label: string; value: React.ReactNode; strong?: boolean; accent?: string }) {
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 110 }}>
-      <LinearProgress variant="determinate" value={Math.min(Math.max(value, 0), 100)} sx={{ flex: 1, height: 6, borderRadius: 3, bgcolor: "action.hover", "& .MuiLinearProgress-bar": { bgcolor: color, borderRadius: 3 } }} />
-      <Typography variant="caption" sx={{ width: 34, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{Math.round(value)}%</Typography>
+    <Box
+      sx={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        py: 1.75,
+        borderBottom: `1px solid ${DIVIDER}`,
+        "&:last-child": { borderBottom: 0 },
+      }}
+    >
+      <Typography sx={{ fontSize: "0.8125rem", color: strong ? TEXT_PRIMARY : TEXT_SECONDARY, fontWeight: strong ? 700 : 400 }}>
+        {label}
+      </Typography>
+      <Typography sx={{ fontSize: "0.8125rem", color: accent ?? TEXT_PRIMARY, fontWeight: strong ? 700 : 600, fontVariantNumeric: "tabular-nums" }}>
+        {value}
+      </Typography>
     </Box>
   );
 }
 
-function StatLine({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
-  return (
-    <Box sx={{ display: "flex", justifyContent: "space-between", py: 0.85, borderBottom: 1, borderColor: "divider", "&:last-child": { borderBottom: 0 } }}>
-      <Typography variant="body2" color={strong ? "text.primary" : "text.secondary"} sx={{ fontWeight: strong ? 700 : 400 }}>{label}</Typography>
-      <Typography variant="body2" sx={{ fontWeight: strong ? 700 : 600, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
-    </Box>
-  );
-}
-
-const Empty = ({ children }: { children: React.ReactNode }) => <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: "center" }}>{children}</Typography>;
+const Empty = ({ children }: { children: React.ReactNode }) => (
+  <Typography variant="body2" sx={{ color: TEXT_SECONDARY, py: 8, textAlign: "center" }}>
+    {children}
+  </Typography>
+);
 
 /** A table row that opens a record (a real <a> cannot sit directly inside <tbody>). */
 function LinkRow({ href, children }: { href: string; children: React.ReactNode }) {
   const router = useRouter();
   return (
-    <TableRow hover tabIndex={0} role="link" onClick={() => router.push(href)} onKeyDown={(e) => { if (e.key === "Enter") router.push(href); }} sx={{ cursor: "pointer" }}>
+    <TableRow
+      hover
+      tabIndex={0}
+      role="link"
+      onClick={() => router.push(href)}
+      onKeyDown={(e) => { if (e.key === "Enter") router.push(href); }}
+      sx={{ cursor: "pointer", "&:hover": { bgcolor: "var(--mui-palette-action-hover) !important" } }}
+    >
       {children}
     </TableRow>
   );
 }
 
-const STATUS_COLOR: Record<string, string> = { draft: GREY, confirmed: CYAN, completed: GREEN };
-
 export function DashboardPage() {
+  const { mode, systemMode } = useColorScheme();
+  const isDark = (mode === "system" ? systemMode : mode) === "dark";
+  const chartTextColor = isDark ? "#cbd5e1" : "#475569";
+  const chartGridColor = isDark ? "rgba(234, 234, 255, 0.12)" : "#E2E8F0";
   const [preset, setPreset] = useState<RangePreset | "custom">("this_month");
   const [range, setRange] = useState<[string, string]>(() => presetRange("this_month"));
   const [paying, setPaying] = useState(false);
@@ -220,62 +374,194 @@ export function DashboardPage() {
     <>
       <PageHeader
         title="Dashboard"
-        subtitle="Business overview: billing, receivables and licences"
+        subtitle="Billing, receivables and licences"
         actions={
           <>
             <Button component={Link} href="/clients/new" variant="outlined" startIcon={<AddIcon />}>Add client</Button>
-            <Button component={Link} href="/invoices/new" variant="outlined" startIcon={<AddIcon />}>Create invoice</Button>
             <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setPaying(true)}>Record payment</Button>
             <Button component={Link} href="/licenses/new" variant="outlined" startIcon={<AddIcon />}>Issue license</Button>
+            <Button component={Link} href="/invoices/new" variant="contained" startIcon={<AddIcon />}>Create invoice</Button>
           </>
         }
       />
-      <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", my: 1.5, alignItems: "center" }}>
-        <TextField select size="small" label="Period" value={preset} sx={{ minWidth: 180 }}
-          onChange={(e) => { const v = e.target.value as RangePreset | "custom"; setPreset(v); if (v !== "custom") setRange(presetRange(v)); }}>
+
+      {/* Filter row matching image.png */}
+      <Box sx={{ display: "flex", gap: 2.5, flexWrap: "wrap", mt: 0.5, mb: 4, alignItems: "center" }}>
+        <TextField
+          select
+          size="small"
+          label="Period"
+          value={preset}
+          sx={{ minWidth: 168, "& .MuiOutlinedInput-root": { height: 36, fontSize: "0.8125rem", fontWeight: 500 } }}
+          onChange={(e) => {
+            const v = e.target.value as RangePreset | "custom";
+            setPreset(v);
+            if (v !== "custom") setRange(presetRange(v));
+          }}
+        >
           {RANGE_PRESETS.map((p) => <MenuItem key={p.value} value={p.value}>{p.label}</MenuItem>)}
           <MenuItem value="custom">Custom range</MenuItem>
         </TextField>
-        <TextField size="small" type="date" label="From" value={range[0]} slotProps={{ inputLabel: { shrink: true } }} onChange={(e) => { setPreset("custom"); setRange([e.target.value, range[1]]); }} />
-        <TextField size="small" type="date" label="To" value={range[1]} slotProps={{ inputLabel: { shrink: true } }} onChange={(e) => { setPreset("custom"); setRange([range[0], e.target.value]); }} />
-        <Tooltip title="Refresh"><span><IconButton size="small" onClick={reload} disabled={loading} aria-label="Refresh dashboard"><RefreshIcon /></IconButton></span></Tooltip>
-        {d && <Typography variant="caption" color="text.secondary">Updated {format(new Date(d.generatedAt), "dd MMM, hh:mm a")}</Typography>}
-        {!rangeValid && <Typography color="error" variant="body2">The start date must be on or before the end date.</Typography>}
+        <TextField
+          size="small"
+          type="date"
+          label="From"
+          value={range[0]}
+          slotProps={{ inputLabel: { shrink: true } }}
+          sx={{ "& .MuiOutlinedInput-root": { height: 36, fontSize: "0.8125rem" } }}
+          onChange={(e) => { setPreset("custom"); setRange([e.target.value, range[1]]); }}
+        />
+        <TextField
+          size="small"
+          type="date"
+          label="To"
+          value={range[1]}
+          slotProps={{ inputLabel: { shrink: true } }}
+          sx={{ "& .MuiOutlinedInput-root": { height: 36, fontSize: "0.8125rem" } }}
+          onChange={(e) => { setPreset("custom"); setRange([range[0], e.target.value]); }}
+        />
+        <Tooltip title="Refresh">
+          <span>
+            <IconButton
+              size="small"
+              onClick={reload}
+              disabled={loading}
+              aria-label="Refresh dashboard"
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: "8px",
+                border: `1px solid ${DIVIDER}`,
+                color: TEXT_PRIMARY,
+                "&:hover": { bgcolor: "var(--mui-palette-action-hover)" },
+              }}
+            >
+              <RefreshIcon fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+        {d && (
+          <Typography variant="caption" sx={{ color: TEXT_SECONDARY, fontSize: "0.75rem" }}>
+            Updated {format(new Date(d.generatedAt), "dd MMM, hh:mm a")}
+          </Typography>
+        )}
+        {!rangeValid && (
+          <Typography color="error" variant="body2">
+            The start date must be on or before the end date.
+          </Typography>
+        )}
         {attention.length > 0 && (
-          <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", alignItems: "center", ml: { lg: "auto" } }}>
-            <WarningIcon sx={{ fontSize: 18, color: "text.secondary" }} />
-            {attention.map((a) => <Chip key={a.text} size="small" component={Link} href={a.href} clickable color={a.tone} variant="outlined" label={a.text} />)}
+          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "center", ml: { lg: "auto" } }}>
+            <WarningIcon sx={{ fontSize: 16, color: TEXT_SECONDARY }} />
+            {attention.map((a) => (
+              <Chip
+                key={a.text}
+                size="small"
+                component={Link}
+                href={a.href}
+                clickable
+                color={a.tone}
+                variant="outlined"
+                label={a.text}
+                sx={{ fontSize: "0.72rem", height: 24 }}
+              />
+            ))}
           </Box>
         )}
       </Box>
 
-      {error ? <ErrorState message={error} onRetry={reload} /> : !d || !calc ? (
+      {error ? (
+        <ErrorState message={error} onRetry={reload} />
+      ) : !d || !calc ? (
         <DashboardBodySkeleton />
       ) : (
-        <Box sx={{ opacity: loading ? 0.6 : 1, display: "grid", gap: 2, pb: 3 }}>
+        <Box sx={{ opacity: loading ? 0.6 : 1, display: "grid", gap: 4, pb: 6 }}>
           <NeedsYouToday />
-          {/* KPI strip */}
-          <Grid container spacing={1.5}>
-            <Grid size={{ xs: 6, md: 4, xl: 2 }}><Kpi label="Invoiced" value={compactInr(calc.invoiced)} color={INK} href="/invoices" spark={d.trend.map((t) => t.invoiced)}
-              footer={<><Delta current={calc.invoiced} previous={d.previous.invoiced} /><Typography variant="caption" color="text.secondary" component="div">{plural(d.billing.invoiced.count, "invoice")}</Typography></>} /></Grid>
-            <Grid size={{ xs: 6, md: 4, xl: 2 }}><Kpi label="Collected" value={compactInr(calc.collected)} color={GREEN} tone={GREEN} href="/payments" spark={d.trend.map((t) => t.collected)}
-              footer={<><Delta current={calc.collected} previous={d.previous.collected} /><Typography variant="caption" color="text.secondary" component="div">{plural(d.billing.collected.count, "payment")}</Typography></>} /></Grid>
-            <Grid size={{ xs: 6, md: 4, xl: 2 }}><Kpi label="Outstanding" value={compactInr(calc.outstanding)} color={AMBER} href="/invoices"
-              footer={<Typography variant="caption" color="text.secondary">{plural(d.billing.outstanding.invoices, "open invoice")}</Typography>} /></Grid>
-            <Grid size={{ xs: 6, md: 4, xl: 2 }}><Kpi label="Overdue" value={compactInr(calc.overdue)} color={RED} tone={calc.overdue > 0 ? RED : undefined} href="/invoices"
-              footer={<Typography variant="caption" color="text.secondary">{calc.overdue > 0 ? `${Math.round(calc.overdueShare)}% of outstanding` : "Nothing overdue"}</Typography>} /></Grid>
-            <Grid size={{ xs: 6, md: 4, xl: 2 }}><Kpi label="Advances" value={compactInr(num(d.billing.advances))} color={CYAN} href="/payments"
-              footer={<Typography variant="caption" color="text.secondary">received, not applied</Typography>} /></Grid>
-            <Grid size={{ xs: 6, md: 4, xl: 2 }}><Kpi label="Left to bill" value={compactInr(num(d.sales.toBill))} color="#7c3aed" href="/sales"
-              footer={<Typography variant="caption" color="text.secondary">{plural(d.sales.salesToBill, "sale")} · {d.sales.open} open</Typography>} /></Grid>
-          </Grid>
-          <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>{fmtRange}: invoiced and collected cover this period. Outstanding, overdue and advances are as of today.</Typography>
 
-          {/* Revenue + collection efficiency */}
-          <Grid container spacing={2}>
+          {/* 6-up KPI strip */}
+          <Grid container spacing={3}>
+            <Grid size={{ xs: 6, md: 4, xl: 2 }}>
+              <Kpi
+                label="Invoiced"
+                value={compactInr(calc.invoiced)}
+                accent="linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
+                href="/invoices"
+                footer={
+                  <Typography variant="caption" sx={{ color: TEXT_SECONDARY, display: "inline-flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+                    <span>{plural(d.billing.invoiced.count, "invoice")}</span>
+                    <span>·</span>
+                    <Delta current={calc.invoiced} previous={d.previous.invoiced} />
+                  </Typography>
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 6, md: 4, xl: 2 }}>
+              <Kpi
+                label="Collected"
+                value={compactInr(calc.collected)}
+                accent="linear-gradient(135deg, #11998e 0%, #38ef7d 100%)"
+                href="/payments"
+                footer={
+                  <Typography variant="caption" sx={{ color: TEXT_SECONDARY, display: "inline-flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+                    <span>{plural(d.billing.collected.count, "payment")}</span>
+                    <span>·</span>
+                    <Delta current={calc.collected} previous={d.previous.collected} />
+                  </Typography>
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 6, md: 4, xl: 2 }}>
+              <Kpi
+                label="Outstanding today"
+                value={compactInr(calc.outstanding)}
+                accent="linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)"
+                href="/invoices"
+                footer={<Typography variant="caption" sx={{ color: TEXT_SECONDARY }}>{plural(d.billing.outstanding.invoices, "open invoice")}</Typography>}
+              />
+            </Grid>
+            <Grid size={{ xs: 6, md: 4, xl: 2 }}>
+              <Kpi
+                label="Overdue today"
+                value={compactInr(calc.overdue)}
+                accent="linear-gradient(135deg, #f5576c 0%, #ff6b6b 100%)"
+                tone={calc.overdue > 0 ? "var(--mui-palette-error-main)" : undefined}
+                href="/invoices"
+                footer={
+                  <Typography variant="caption" sx={{ color: TEXT_SECONDARY }}>
+                    {calc.overdue > 0 ? `${Math.round(calc.overdueShare)}% of outstanding` : "Nothing overdue"}
+                  </Typography>
+                }
+              />
+            </Grid>
+            <Grid size={{ xs: 6, md: 4, xl: 2 }}>
+              <Kpi
+                label="Advances today"
+                value={compactInr(num(d.billing.advances))}
+                accent="linear-gradient(135deg, #f6d365 0%, #fda085 100%)"
+                href="/payments"
+                footer={<Typography variant="caption" sx={{ color: TEXT_SECONDARY }}>Received, not applied</Typography>}
+              />
+            </Grid>
+            <Grid size={{ xs: 6, md: 4, xl: 2 }}>
+              <Kpi
+                label="Left to bill"
+                value={compactInr(num(d.sales.toBill))}
+                accent="linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)"
+                href="/sales"
+                footer={<Typography variant="caption" sx={{ color: TEXT_SECONDARY }}>{plural(d.sales.open, "open sale")}</Typography>}
+              />
+            </Grid>
+          </Grid>
+
+          <Typography variant="caption" sx={{ color: TEXT_SECONDARY, mt: -1.5 }}>
+            Invoiced and collected cover {fmtRange}. Cards marked &ldquo;today&rdquo; are as of today.
+          </Typography>
+
+          {/* Revenue & collections bar chart + Collection efficiency */}
+          <Grid container spacing={4}>
             <Grid size={{ xs: 12, lg: 8 }}>
-              <ChartCard title="Revenue & collections" subtitle="Last six months to the end of the period" height={352}>
-                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, gap: 1, mb: 0.5 }}>
+              <ChartCard title="Revenue & collections" subtitle="Last six months · slate invoiced, emerald collected" height="100%">
+                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, gap: 3, mb: 2, mt: 1 }}>
                   {[
                     ["Invoiced (6 mo)", compactInr(calc.trend6.invoiced)],
                     ["Collected (6 mo)", compactInr(calc.trend6.collected)],
@@ -283,82 +569,173 @@ export function DashboardPage() {
                     ["Collection rate", calc.trend6.invoiced > 0 ? `${Math.round((calc.trend6.collected / calc.trend6.invoiced) * 100)}%` : "–"],
                   ].map(([l, v]) => (
                     <Box key={l}>
-                      <Typography variant="caption" color="text.secondary">{l}</Typography>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>{v}</Typography>
+                      <Typography variant="caption" sx={{ color: TEXT_SECONDARY, display: "block", fontSize: "0.72rem" }}>{l}</Typography>
+                      <Typography sx={{ fontWeight: 700, fontSize: "0.95rem", color: TEXT_PRIMARY, mt: 0.5, fontVariantNumeric: "tabular-nums" }}>
+                        {v}
+                      </Typography>
                     </Box>
                   ))}
                 </Box>
-                <CommonLineAreaChart compact showExport={false} height={236} legend="top" type="area"
-                  data={d.trend.map((t) => ({ label: format(parse(t.month, "yyyy-MM", new Date()), "MMM yy"), invoiced: t.invoiced, collected: t.collected }))}
-                  xKey="label" yKeys={["invoiced", "collected"]} seriesNames={["Invoiced", "Collected"]} colors={[INK, GREEN]} valueFormatter={compactInr}
-                  customOptions={{ fill: { type: "gradient", gradient: { shadeIntensity: 1, opacityFrom: 0.3, opacityTo: 0.03, stops: [0, 95, 100] } } }} />
+                <BaseChart
+                  type="bar"
+                  height={232}
+                  series={[
+                    { name: "Invoiced", data: d.trend.map((t) => t.invoiced) },
+                    { name: "Collected", data: d.trend.map((t) => t.collected) },
+                  ]}
+                  options={{
+                    colors: [isDark ? "#8589FF" : PRIMARY, SUCCESS],
+                    chart: { toolbar: { show: false }, fontFamily: "inherit" },
+                    plotOptions: {
+                      bar: {
+                        columnWidth: "44%",
+                        borderRadius: 5,
+                        borderRadiusApplication: "end",
+                      },
+                    },
+                    dataLabels: { enabled: false },
+                    stroke: { show: true, width: 3, colors: ["transparent"] },
+                    xaxis: {
+                      categories: d.trend.map((t) => format(parse(t.month, "yyyy-MM", new Date()), "MMM")),
+                      axisBorder: { show: false },
+                      axisTicks: { show: false },
+                      labels: { style: { colors: chartTextColor, fontSize: "12px" } },
+                    },
+                    yaxis: {
+                      labels: {
+                        formatter: (val: number) => compactInr(val),
+                        style: { colors: chartTextColor, fontSize: "11px" },
+                      },
+                    },
+                    grid: {
+                      borderColor: chartGridColor,
+                      strokeDashArray: 4,
+                      yaxis: { lines: { show: true } },
+                    },
+                    legend: { show: false },
+                    tooltip: {
+                      theme: isDark ? "dark" : "light",
+                      y: { formatter: (val: number) => formatMoney(val.toFixed(2)) },
+                    },
+                  }}
+                />
               </ChartCard>
             </Grid>
+
             <Grid size={{ xs: 12, lg: 4 }}>
-              <ChartCard title="Collection efficiency" subtitle="Selected period" height={352}>
-                <BaseChart type="radialBar" height={190} series={[Math.min(Math.round(calc.rate ?? 0), 100)]}
-                  noData={calc.rate === null}
-                  options={{
-                    labels: ["Collected"], colors: [calc.rate !== null && calc.rate >= 80 ? GREEN : calc.rate !== null && calc.rate >= 50 ? AMBER : RED],
-                    plotOptions: { radialBar: { hollow: { size: "62%" }, track: { background: "#EEF1F6" }, dataLabels: { name: { offsetY: 22, fontSize: "12px", color: "#64748B" }, value: { offsetY: -14, fontSize: "26px", fontWeight: 700, formatter: () => (calc.rate === null ? "–" : `${Math.round(calc.rate)}%`) } } } },
-                    stroke: { lineCap: "round" },
-                  }} />
-                <Box sx={{ mt: 0.5 }}>
-                  <StatLine label="Average days to pay" value={d.efficiency.avgDaysToPay === null ? "–" : `${Math.round(d.efficiency.avgDaysToPay)} days`} />
+              <ChartCard title="Collection efficiency" subtitle="Selected period" height="100%">
+                <Box sx={{ mt: 2, mb: 3 }}>
+                  <Typography
+                    sx={{
+                      fontSize: "2.15rem",
+                      fontWeight: 800,
+                      lineHeight: 1.15,
+                      letterSpacing: "-0.025em",
+                      color: TEXT_PRIMARY,
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {calc.rate === null ? "–" : `${Math.round(calc.rate)}%`}
+                  </Typography>
+                </Box>
+                <Box>
+                  <StatLine label="Average days to pay" value={d.efficiency.avgDaysToPay === null ? "–" : Math.round(d.efficiency.avgDaysToPay)} />
                   <StatLine label="Paid by due date" value={d.efficiency.onTimeShare === null ? "–" : `${Math.round(d.efficiency.onTimeShare * 100)}%`} />
-                  <StatLine label="Average invoice value" value={calc.avgInvoice > 0 ? compactInr(calc.avgInvoice) : "–"} />
+                  <StatLine label="Average invoice value" value={calc.avgInvoice > 0 ? formatMoney(calc.avgInvoice.toFixed(0)) : "–"} />
                 </Box>
               </ChartCard>
             </Grid>
           </Grid>
 
-          {/* Receivables */}
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, lg: 6 }}>
-              <ChartCard title="Receivables ageing" subtitle={`${formatMoney(d.billing.outstanding.amount)} unpaid, by days past due`} action={viewAll("/invoices")} noPadding height="100%">
-                <Box sx={{ overflowX: "auto" }}><Table size="small" sx={tableSx}>
-                  <TableHead><TableRow><TableCell>Bucket</TableCell><TableCell className="num">Invoices</TableCell><TableCell className="num">Amount</TableCell><TableCell>Share</TableCell></TableRow></TableHead>
-                  <TableBody>
-                    {d.aging.map((b, i) => (
-                      <TableRow key={b.key}>
-                        <TableCell sx={{ fontWeight: 500 }}>{b.label}</TableCell>
-                        <TableCell className="num">{b.count}</TableCell>
-                        <TableCell className="num" sx={{ fontWeight: 600 }}>{formatMoney(b.amount.toFixed(2))}</TableCell>
-                        <TableCell><Share value={calc.agingTotal > 0 ? (b.amount / calc.agingTotal) * 100 : 0} color={[CYAN, AMBER, "#FF8A3D", RED, "#B3261E"][i]} /></TableCell>
+          {/* Receivables ageing + Top outstanding clients */}
+          <Grid container spacing={4}>
+            <Grid size={{ xs: 12, lg: 5 }}>
+              <ChartCard title="Receivables ageing" subtitle="As of today" action={viewAll("/invoices")} noPadding height="100%">
+                <Box sx={{ overflowX: "auto" }}>
+                  <Table size="small" sx={tableSx}>
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>Age</TableCell>
+                        <TableCell className="num">Invoices</TableCell>
+                        <TableCell className="num">Amount</TableCell>
+                        <TableCell className="num">Share</TableCell>
                       </TableRow>
-                    ))}
-                    <TableRow sx={{ "& td": { fontWeight: 700, bgcolor: "action.hover" } }}>
-                      <TableCell>Total</TableCell><TableCell className="num">{d.aging.reduce((a, b) => a + b.count, 0)}</TableCell>
-                      <TableCell className="num">{formatMoney(calc.agingTotal.toFixed(2))}</TableCell><TableCell />
-                    </TableRow>
-                  </TableBody>
-                </Table></Box>
+                    </TableHead>
+                    <TableBody>
+                      {d.aging.map((b) => (
+                        <TableRow key={b.key}>
+                          <TableCell sx={{ fontWeight: 500 }}>{b.label}</TableCell>
+                          <TableCell className="num">{b.count}</TableCell>
+                          <TableCell className="num" sx={{ fontWeight: 500 }}>{formatMoney(b.amount.toFixed(2))}</TableCell>
+                          <TableCell className="num" sx={{ color: TEXT_SECONDARY }}>
+                            {calc.agingTotal > 0 ? `${Math.round((b.amount / calc.agingTotal) * 100)}%` : "0%"}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      <TableRow sx={{ "& td": { fontWeight: 700, color: TEXT_PRIMARY, borderTop: `1px solid ${DIVIDER}` } }}>
+                        <TableCell>Total</TableCell>
+                        <TableCell className="num">{d.aging.reduce((a, b) => a + b.count, 0)}</TableCell>
+                        <TableCell className="num">{formatMoney(calc.agingTotal.toFixed(2))}</TableCell>
+                        <TableCell />
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </Box>
               </ChartCard>
             </Grid>
-            <Grid size={{ xs: 12, lg: 6 }}>
-              <ChartCard title="Top outstanding clients" subtitle="Largest unpaid balances" action={viewAll("/clients")} noPadding height="100%">
-                {d.topDebtors.length === 0 ? <Empty>No client owes anything.</Empty> : (
-                  <Box sx={{ overflowX: "auto" }}><Table size="small" sx={tableSx}>
-                    <TableHead><TableRow><TableCell>Client</TableCell><TableCell className="num">Invoices</TableCell><TableCell className="num">Balance</TableCell><TableCell className="num">Overdue</TableCell><TableCell className="num">Oldest</TableCell></TableRow></TableHead>
-                    <TableBody>
-                      {d.topDebtors.map((c) => (
-                        <LinkRow key={c.clientId} href={`/clients/${c.clientId}`}>
-                          <TableCell sx={{ fontWeight: 600, maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</TableCell>
-                          <TableCell className="num">{c.invoices}</TableCell>
-                          <TableCell className="num" sx={{ fontWeight: 600 }}>{formatMoney(c.balance)}</TableCell>
-                          <TableCell className="num" sx={{ color: num(c.overdue) > 0 ? "error.main" : "text.secondary" }}>{num(c.overdue) > 0 ? formatMoney(c.overdue) : "–"}</TableCell>
-                          <TableCell className="num">{c.oldestDays > 0 ? `${c.oldestDays}d` : "–"}</TableCell>
-                        </LinkRow>
-                      ))}
-                    </TableBody>
-                  </Table></Box>
+
+            <Grid size={{ xs: 12, lg: 7 }}>
+              <ChartCard title="Top outstanding clients" subtitle="As of today" action={viewAll("/clients")} noPadding height="100%">
+                {d.topDebtors.length === 0 ? (
+                  <Empty>No client owes anything.</Empty>
+                ) : (
+                  <Box sx={{ overflowX: "auto" }}>
+                    <Table size="small" sx={tableSx}>
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>Client</TableCell>
+                          <TableCell className="num">Open</TableCell>
+                          <TableCell className="num">Oldest</TableCell>
+                          <TableCell>Status</TableCell>
+                          <TableCell className="num">Amount</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {d.topDebtors.map((c) => {
+                          const hasOverdue = num(c.overdue) > 0;
+                          return (
+                            <LinkRow key={c.clientId} href={`/clients/${c.clientId}`}>
+                              <TableCell sx={{ fontWeight: 600, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis" }}>
+                                {c.name}
+                              </TableCell>
+                              <TableCell className="num">{c.invoices}</TableCell>
+                              <TableCell className="num" sx={{ color: TEXT_SECONDARY }}>
+                                {c.oldestDays > 0 ? `${c.oldestDays}d` : "–"}
+                              </TableCell>
+                              <TableCell>
+                                <Chip
+                                  size="small"
+                                  label={hasOverdue ? "Overdue" : "On track"}
+                                  color={hasOverdue ? "error" : "success"}
+                                  sx={{ height: 22, fontSize: "0.7rem", fontWeight: 600 }}
+                                />
+                              </TableCell>
+                              <TableCell className="num" sx={{ fontWeight: 600 }}>
+                                {formatMoney(c.balance)}
+                              </TableCell>
+                            </LinkRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </Box>
                 )}
               </ChartCard>
             </Grid>
           </Grid>
 
-          {/* GST, pipeline, licences */}
-          <Grid container spacing={2}>
+          {/* GST summary, Sales pipeline, Licence health */}
+          <Grid container spacing={4}>
             <Grid size={{ xs: 12, md: 6, lg: 4 }}>
               <ChartCard title="GST summary" subtitle={`Invoices issued ${fmtRange}`} height="100%">
                 <StatLine label="Taxable value" value={formatMoney(d.gst.taxable)} />
@@ -369,128 +746,242 @@ export function DashboardPage() {
                 <StatLine label="Invoice value" value={formatMoney(d.gst.total)} strong />
               </ChartCard>
             </Grid>
+
             <Grid size={{ xs: 12, md: 6, lg: 4 }}>
               <ChartCard title="Sales pipeline" subtitle="Order value by stage" action={viewAll("/sales")} noPadding height="100%">
-                <Box sx={{ overflowX: "auto" }}><Table size="small" sx={tableSx}>
-                  <TableHead><TableRow><TableCell>Stage</TableCell><TableCell className="num">Sales</TableCell><TableCell className="num">Value</TableCell><TableCell>Share</TableCell></TableRow></TableHead>
-                  <TableBody>
-                    {(["draft", "confirmed", "completed"] as const).map((st) => {
-                      const r = d.pipeline.find((p) => p.status === st);
-                      return (
-                        <TableRow key={st}>
-                          <TableCell sx={{ fontWeight: 500, textTransform: "capitalize" }}>{st}</TableCell>
-                          <TableCell className="num">{r?.count ?? 0}</TableCell>
-                          <TableCell className="num" sx={{ fontWeight: 600 }}>{compactInr(num(r?.value ?? 0))}</TableCell>
-                          <TableCell><Share value={calc.pipeTotal > 0 ? (num(r?.value ?? 0) / calc.pipeTotal) * 100 : 0} color={STATUS_COLOR[st]} /></TableCell>
-                        </TableRow>
-                      );
-                    })}
-                    <TableRow sx={{ "& td": { fontWeight: 700, bgcolor: "action.hover" } }}>
-                      <TableCell>Total</TableCell><TableCell className="num">{d.pipeline.reduce((a, b) => a + b.count, 0)}</TableCell><TableCell className="num">{compactInr(calc.pipeTotal)}</TableCell><TableCell />
-                    </TableRow>
-                  </TableBody>
-                </Table></Box>
-                <Box sx={{ px: 2, py: 1.5 }}>
-                  <Typography variant="caption" color="text.secondary">Still to bill on confirmed sales: </Typography>
-                  <Typography variant="caption" sx={{ fontWeight: 700 }}>{formatMoney(d.sales.toBill)}</Typography>
+                <Box sx={{ overflowX: "auto" }}>
+                  <Table size="small" sx={tableSx}>
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>Stage</TableCell>
+                        <TableCell className="num">Sales</TableCell>
+                        <TableCell className="num">Value</TableCell>
+                        <TableCell className="num">Share</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {(["draft", "confirmed", "completed"] as const).map((st) => {
+                        const r = d.pipeline.find((p) => p.status === st);
+                        const share = calc.pipeTotal > 0 ? Math.round((num(r?.value ?? 0) / calc.pipeTotal) * 100) : 0;
+                        return (
+                          <TableRow key={st}>
+                            <TableCell sx={{ fontWeight: 500, textTransform: "capitalize" }}>{st}</TableCell>
+                            <TableCell className="num">{r?.count ?? 0}</TableCell>
+                            <TableCell className="num" sx={{ fontWeight: 500 }}>{formatMoney(num(r?.value ?? 0).toFixed(0))}</TableCell>
+                            <TableCell className="num" sx={{ color: TEXT_SECONDARY }}>{share}%</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                      <TableRow sx={{ "& td": { fontWeight: 700, borderTop: `1px solid ${DIVIDER}` } }}>
+                        <TableCell>Total</TableCell>
+                        <TableCell className="num">{d.pipeline.reduce((a, b) => a + b.count, 0)}</TableCell>
+                        <TableCell className="num">{formatMoney(calc.pipeTotal.toFixed(0))}</TableCell>
+                        <TableCell />
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </Box>
+                <Box sx={{ px: 4, py: 2.5, borderTop: `1px solid ${DIVIDER}` }}>
+                  <Typography variant="caption" sx={{ color: TEXT_SECONDARY }}>
+                    Still to bill on confirmed sales:{" "}
+                  </Typography>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: TEXT_PRIMARY, fontVariantNumeric: "tabular-nums" }}>
+                    {formatMoney(d.sales.toBill)}
+                  </Typography>
                 </Box>
               </ChartCard>
             </Grid>
+
             <Grid size={{ xs: 12, lg: 4 }}>
               <ChartCard title="Licence health" subtitle={`${formatMoney(d.licenses.renewals30.expectedValue)} renewing in 30 days`} action={viewAll("/licenses")} height="100%">
-                <CommonPieChart type="donut" compact showExport={false} height={210} legend="bottom" valueFormatter={(v) => String(Math.round(v))}
-                  labels={["Active", "Expiring ≤30d", "Expired", "Pending", "Suspended"]}
-                  values={[Math.max(d.licenses.active - d.licenses.expiring30, 0), d.licenses.expiring30, d.licenses.expired, d.licenses.pending, d.licenses.suspended]}
-                  colors={[GREEN, AMBER, RED, CYAN, GREY]} />
+                <Box>
+                  <StatLine label="Active" value={d.licenses.active} />
+                  <StatLine label="Expiring in 30 days" value={d.licenses.expiring30} accent={d.licenses.expiring30 > 0 ? WARNING : undefined} />
+                  <StatLine label="Expired" value={d.licenses.expired} accent={d.licenses.expired > 0 ? ERROR : undefined} />
+                  <StatLine label="Pending" value={d.licenses.pending} />
+                  {d.expiringLicenses.slice(0, 2).map((l) => {
+                    const days = Number(l.days_remaining);
+                    return (
+                      <Box
+                        key={String(l.id)}
+                        component={Link}
+                        href={`/licenses/${l.id}`}
+                        sx={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 2,
+                          py: 1.75,
+                          borderBottom: `1px solid ${DIVIDER}`,
+                          textDecoration: "none",
+                          color: TEXT_PRIMARY,
+                          "&:last-child": { borderBottom: 0 },
+                          "&:hover": { textDecoration: "underline" },
+                        }}
+                      >
+                        <Typography sx={{ fontSize: "0.8125rem", fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {String(l.client_name)}
+                        </Typography>
+                        <Typography
+                          sx={{
+                            fontSize: "0.8125rem",
+                            fontWeight: 600,
+                            flexShrink: 0,
+                            color: days < 0 ? ERROR : days <= 7 ? WARNING : TEXT_PRIMARY,
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          {days < 0 ? `${-days}d overdue` : days === 0 ? "today" : `in ${days} day${days === 1 ? "" : "s"}`}
+                        </Typography>
+                      </Box>
+                    );
+                  })}
+                </Box>
               </ChartCard>
             </Grid>
           </Grid>
 
-          {/* Tabbed activity tables */}
-          <Card sx={{ borderRadius: "16px", overflow: "hidden" }}>
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: 1, borderColor: "divider", pr: { xs: 0, sm: 2 } }}>
-              <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" sx={{ px: 1 }}>
-                {tabs.map((t) => <Tab key={t.label} label={`${t.label} (${t.count})`} sx={{ minHeight: 46, fontSize: "0.8125rem" }} />)}
+          {/* Bottom tabbed card */}
+          <Card sx={{ borderRadius: "16px", border: `1px solid ${BORDER}`, boxShadow: "var(--fo-chart-shadow)", overflow: "hidden", bgcolor: "var(--mui-palette-background-paper)" }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 2,
+                px: 3,
+                bgcolor: "var(--fo-toolbar-bg)",
+                borderBottom: `1px solid ${DIVIDER}`,
+              }}
+            >
+              <Tabs
+                value={tab}
+                onChange={(_, v) => setTab(v)}
+                variant="scrollable"
+                scrollButtons="auto"
+                sx={{
+                  minHeight: 46,
+                  borderBottom: 0,
+                  "& .MuiTabs-indicator": { height: 2.5, bgcolor: "var(--mui-palette-primary-main)" },
+                  "& .MuiTab-root": {
+                    minHeight: 46,
+                    px: 2.5,
+                    fontSize: "0.8125rem",
+                    fontWeight: 500,
+                    color: TEXT_SECONDARY,
+                    textTransform: "none",
+                    "&.Mui-selected": { color: "var(--mui-palette-primary-main)", fontWeight: 700 },
+                  },
+                }}
+              >
+                {tabs.map((t) => <Tab key={t.label} label={`${t.label} (${t.count})`} />)}
               </Tabs>
-              {tabs[tab]?.href && <Box sx={{ display: { xs: "none", sm: "block" } }}>{viewAll(tabs[tab].href)}</Box>}
+              {tabs[tab]?.href && <Box sx={{ display: { xs: "none", sm: "block" }, flexShrink: 0 }}>{viewAll(tabs[tab].href)}</Box>}
             </Box>
-            <Box sx={{ minHeight: 280, overflowX: "auto" }}>
+
+            <Box sx={{ minHeight: 160, overflowX: "auto" }}>
               {tab === 0 && (d.recentInvoices.length === 0 ? <Empty>No invoices yet.</Empty> : (
-                <Box sx={{ overflowX: "auto" }}><Table size="small" sx={tableSx}>
+                <Table size="small" sx={tableSx}>
                   <TableHead><TableRow><TableCell>Invoice</TableCell><TableCell>Client</TableCell><TableCell>Date</TableCell><TableCell>Status</TableCell><TableCell className="num">Amount</TableCell></TableRow></TableHead>
                   <TableBody>
                     {d.recentInvoices.map((i) => (
                       <LinkRow key={String(i.id)} href={`/invoices/${i.id}`}>
                         <TableCell sx={{ fontWeight: 600 }}>{String(i.invoice_number ?? "Draft")}</TableCell>
                         <TableCell>{String(i.client_name)}</TableCell>
-                        <TableCell>{format(parseISO(String(i.issue_date)), "dd MMM yyyy")}</TableCell>
-                        <TableCell><Chip size="small" variant={i.paid ? "filled" : "outlined"} color={i.paid ? "success" : i.status === "issued" ? "info" : "default"} label={i.status === "issued" ? (i.paid ? "Paid" : "Issued") : String(i.status)} sx={{ height: 20, fontSize: "0.7rem", textTransform: "capitalize" }} /></TableCell>
+                        <TableCell sx={{ color: TEXT_SECONDARY }}>{format(parseISO(String(i.issue_date)), "dd MMM yyyy")}</TableCell>
+                        <TableCell>
+                          <Chip
+                            size="small"
+                            color={i.paid ? "success" : i.status === "issued" ? "info" : "default"}
+                            label={i.status === "issued" ? (i.paid ? "Paid" : "Issued") : String(i.status)}
+                            sx={{ height: 22, fontSize: "0.7rem", textTransform: "capitalize" }}
+                          />
+                        </TableCell>
                         <TableCell className="num" sx={{ fontWeight: 600 }}>{formatMoney(String(i.total))}</TableCell>
                       </LinkRow>
                     ))}
                   </TableBody>
-                </Table></Box>
+                </Table>
               ))}
               {tab === 1 && (d.recentPayments.length === 0 ? <Empty>No payments recorded yet.</Empty> : (
-                <Box sx={{ overflowX: "auto" }}><Table size="small" sx={tableSx}>
+                <Table size="small" sx={tableSx}>
                   <TableHead><TableRow><TableCell>Receipt</TableCell><TableCell>Client</TableCell><TableCell>Date</TableCell><TableCell>Method</TableCell><TableCell className="num">Amount</TableCell></TableRow></TableHead>
                   <TableBody>
                     {d.recentPayments.map((p) => (
                       <LinkRow key={p.id} href={`/payments/${p.id}`}>
-                        <TableCell sx={{ fontWeight: 600 }}>{p.receiptNumber}</TableCell><TableCell>{p.clientName}</TableCell>
-                        <TableCell>{format(parseISO(p.date), "dd MMM yyyy")}</TableCell><TableCell>{p.method}</TableCell>
-                        <TableCell className="num" sx={{ fontWeight: 600, color: "success.main" }}>{formatMoney(p.amount)}</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>{p.receiptNumber}</TableCell>
+                        <TableCell>{p.clientName}</TableCell>
+                        <TableCell sx={{ color: TEXT_SECONDARY }}>{format(parseISO(p.date), "dd MMM yyyy")}</TableCell>
+                        <TableCell sx={{ color: TEXT_SECONDARY }}>{p.method}</TableCell>
+                        <TableCell className="num" sx={{ fontWeight: 600, color: "var(--mui-palette-success-main)" }}>{formatMoney(p.amount)}</TableCell>
                       </LinkRow>
                     ))}
                   </TableBody>
-                </Table></Box>
+                </Table>
               ))}
               {tab === 2 && (d.upcomingDues.length === 0 ? <Empty>Nothing falls due in the next two weeks.</Empty> : (
-                <Box sx={{ overflowX: "auto" }}><Table size="small" sx={tableSx}>
+                <Table size="small" sx={tableSx}>
                   <TableHead><TableRow><TableCell>Invoice</TableCell><TableCell>Client</TableCell><TableCell>Due date</TableCell><TableCell>Due in</TableCell><TableCell className="num">Balance</TableCell></TableRow></TableHead>
                   <TableBody>
                     {d.upcomingDues.map((u) => (
                       <LinkRow key={u.id} href={`/invoices/${u.id}`}>
-                        <TableCell sx={{ fontWeight: 600 }}>{u.invoiceNumber}</TableCell><TableCell>{u.clientName}</TableCell>
-                        <TableCell>{format(parseISO(u.dueDate), "dd MMM yyyy")}</TableCell>
-                        <TableCell><Chip size="small" color={u.days <= 2 ? "warning" : "default"} label={u.days === 0 ? "Today" : `${u.days} day${u.days === 1 ? "" : "s"}`} sx={{ height: 20, fontSize: "0.7rem" }} /></TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>{u.invoiceNumber}</TableCell>
+                        <TableCell>{u.clientName}</TableCell>
+                        <TableCell sx={{ color: TEXT_SECONDARY }}>{format(parseISO(u.dueDate), "dd MMM yyyy")}</TableCell>
+                        <TableCell>
+                          <Chip
+                            size="small"
+                            color={u.days <= 2 ? "warning" : "default"}
+                            label={u.days === 0 ? "Today" : `${u.days} day${u.days === 1 ? "" : "s"}`}
+                            sx={{ height: 22, fontSize: "0.7rem" }}
+                          />
+                        </TableCell>
                         <TableCell className="num" sx={{ fontWeight: 600 }}>{formatMoney(u.balance)}</TableCell>
                       </LinkRow>
                     ))}
                   </TableBody>
-                </Table></Box>
+                </Table>
               ))}
               {tab === 3 && (d.expiringLicenses.length === 0 ? <Empty>No licences are due for renewal in the next 30 days.</Empty> : (
-                <Box sx={{ overflowX: "auto" }}><Table size="small" sx={tableSx}>
+                <Table size="small" sx={tableSx}>
                   <TableHead><TableRow><TableCell>Licence</TableCell><TableCell>Client</TableCell><TableCell>Product</TableCell><TableCell>Expires</TableCell><TableCell>Status</TableCell><TableCell className="num">Renewal</TableCell></TableRow></TableHead>
                   <TableBody>
                     {d.expiringLicenses.map((l) => {
                       const days = Number(l.days_remaining);
                       return (
                         <LinkRow key={String(l.id)} href={`/licenses/${l.id}`}>
-                          <TableCell sx={{ fontWeight: 600 }}>{String(l.license_identifier)}</TableCell><TableCell>{String(l.client_name)}</TableCell><TableCell>{String(l.product_name)}</TableCell>
-                          <TableCell>{format(parseISO(String(l.expiry_date)), "dd MMM yyyy")}</TableCell>
-                          <TableCell><Chip size="small" color={days < 0 ? "error" : days <= 7 ? "warning" : "default"} label={days < 0 ? `${-days}d overdue` : `${days}d left`} sx={{ height: 20, fontSize: "0.7rem" }} /></TableCell>
+                          <TableCell sx={{ fontWeight: 600 }}>{String(l.license_identifier)}</TableCell>
+                          <TableCell>{String(l.client_name)}</TableCell>
+                          <TableCell>{String(l.product_name)}</TableCell>
+                          <TableCell sx={{ color: TEXT_SECONDARY }}>{format(parseISO(String(l.expiry_date)), "dd MMM yyyy")}</TableCell>
+                          <TableCell>
+                            <Chip
+                              size="small"
+                              color={days < 0 ? "error" : days <= 7 ? "warning" : "default"}
+                              label={days < 0 ? `${-days}d overdue` : `${days}d left`}
+                              sx={{ height: 22, fontSize: "0.7rem" }}
+                            />
+                          </TableCell>
                           <TableCell className="num">{l.renewal_price ? formatMoney(String(l.renewal_price)) : "–"}</TableCell>
                         </LinkRow>
                       );
                     })}
                   </TableBody>
-                </Table></Box>
+                </Table>
               ))}
               {tab === 4 && (d.recentActivity.length === 0 ? <Empty>Nothing has happened yet.</Empty> : (
-                <Box sx={{ overflowX: "auto" }}><Table size="small" sx={tableSx}>
+                <Table size="small" sx={tableSx}>
                   <TableHead><TableRow><TableCell>When</TableCell><TableCell>User</TableCell><TableCell>Activity</TableCell></TableRow></TableHead>
                   <TableBody>
                     {d.recentActivity.map((a) => (
-                      <TableRow key={String(a.id)} hover>
-                        <TableCell>{format(new Date(String(a.created_at)), "dd MMM, hh:mm a")}</TableCell>
-                        <TableCell>{String(a.actor_name ?? "System")}</TableCell>
+                      <TableRow key={String(a.id)} hover sx={{ "&:hover": { bgcolor: "var(--mui-palette-action-hover) !important" } }}>
+                        <TableCell sx={{ color: TEXT_SECONDARY }}>{format(new Date(String(a.created_at)), "dd MMM, hh:mm a")}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{String(a.actor_name ?? "System")}</TableCell>
                         <TableCell sx={{ whiteSpace: "normal !important" }}>{String(a.summary)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table></Box>
+                </Table>
               ))}
             </Box>
           </Card>
